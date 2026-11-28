@@ -1,6 +1,6 @@
 # nixos-config 引き継ぎ資料
 
-本書は未完了の作業と現状固有のメモを記録する。恒久的な規約は [AGENTS.md](../AGENTS.md)、導入・復旧手順は [README.md](../README.md) を参照する。e14 の導入が完了した時点で削除する予定である。
+本書は未完了の作業と現状固有のメモを記録する。恒久的な規約は [AGENTS.md](../AGENTS.md)、導入・復旧手順は [docs/setup.md](setup.md) を参照する。e14 の導入が完了した時点で削除する予定である。
 
 ## 1. ホスト状況
 
@@ -44,7 +44,7 @@ primary 側 EIZO のコネクタ名が起動ごとに変わる（USB-C / DP-alt 
 
 1. `modules/nixos/laptop.nix` を作成する（`networking.networkmanager.wifi.powersave = false;` 等）。
 2. e14 実機で生成した `hardware-configuration.nix` を `hosts/e14/` へ配置し、`base.nix`・`desktop/gnome.nix`・`japanese.nix`・`laptop.nix`・`secureboot.nix` を imports する。
-3. [README.md](../README.md#secure-boot-と-tpm2-自動解除) の手順で Secure Boot を有効化し、TPM2 は `--tpm2-with-pin=yes` 付きで登録する（リカバリキー作成、既存パスフレーズ維持）。
+3. [docs/setup.md](setup.md#secure-boot-と-tpm2-自動解除) の手順で Secure Boot を有効化し、TPM2 は `--tpm2-with-pin=yes` 付きで登録する（リカバリキー作成、既存パスフレーズ維持）。
 
 ### 3.2 ディスプレイ構成の恒久対策（o25l・物理作業）
 

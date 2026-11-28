@@ -33,6 +33,7 @@ home/user.nix                    home-manager の構成
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
+docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 docs/HANDOVER.md                 現在の状況と残作業
 .work/                           作業用の一時ファイル置き場（git ignore 対象）
 ```
