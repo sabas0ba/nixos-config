@@ -35,7 +35,8 @@
       # Git の SSH 認証用。鍵の生成と登録は各ホストで実施する。
       openssh
 
-      # Windows 互換の Super+矢印 四隅スナップを提供する GNOME 拡張。
+      # Windows 互換の Super+矢印 四隅スナップおよび下部常駐 Dock を提供する GNOME 拡張。
+      gnomeExtensions.dash-to-dock
       gnomeExtensions.tiling-assistant
     ];
   };
@@ -128,7 +129,20 @@
 
     "org/gnome/shell" = {
       disable-user-extensions = false;
-      enabled-extensions = [ "tiling-assistant@leleat-on-github" ];
+      enabled-extensions = [
+        "dash-to-dock@micxgx.gmail.com"
+        "tiling-assistant@leleat-on-github"
+      ];
+    };
+
+    # 画面下端に横幅いっぱいの常駐 Dock を配置する（左詰め・アイコン 32px）。
+    "org/gnome/shell/extensions/dash-to-dock" = {
+      always-center-icons = false;
+      dash-max-icon-size = 32;
+      dock-fixed = true;
+      dock-position = "BOTTOM";
+      extend-height = true;
+      show-apps-at-top = true;
     };
 
     # dynamic-keybinding-behavior = 3 は Tiling State (Windows)。
