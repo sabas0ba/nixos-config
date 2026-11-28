@@ -1,0 +1,77 @@
+# Mozc 設定（protocol/config.proto 準拠の textproto）。
+# ビルド時に protoc で ~/.config/mozc/config1.db へエンコードして配置する。
+#
+# スペース入力と数値入力のみ半角固定とし、その他の文字種ルールは
+# src/config/config_handler.cc の GetDefaultConfig と同一に保つ。
+# （character_form_rules は 1 件でも定義すると既定ルール全体が置き換わるため全項目を列挙する）
+
+session_keymap: MSIME
+space_character_form: FUNDAMENTAL_HALF_WIDTH
+numpad_character_form: NUMPAD_HALF_WIDTH
+use_emoji_conversion: true
+
+character_form_rules {
+  group: "ア"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: FULL_WIDTH
+}
+character_form_rules {
+  group: "A"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: "0"
+  preedit_character_form: HALF_WIDTH
+  conversion_character_form: HALF_WIDTH
+}
+character_form_rules {
+  group: "(){}[]"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: ".,"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: "。、"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: FULL_WIDTH
+}
+character_form_rules {
+  group: "・「」"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: FULL_WIDTH
+}
+character_form_rules {
+  group: "\"'"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: ":;"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: "#%&@$^_|`\\"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: "~"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: "<>=+-/*"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
+character_form_rules {
+  group: "?!"
+  preedit_character_form: FULL_WIDTH
+  conversion_character_form: LAST_FORM
+}
