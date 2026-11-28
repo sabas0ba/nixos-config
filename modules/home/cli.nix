@@ -63,25 +63,44 @@
     };
 
     bat.enable = true;
+    delta = {
+      enable = true;
+      enableGitIntegration = true;
+    };
     zellij.enable = true;
     lazygit.enable = true;
   };
 
   home.packages = with pkgs; [
-    # 検索・テキスト処理・アーカイブ・HTTP
+    # 検索・テキスト処理・圧縮・HTTP
     ripgrep
     fd
     jq
+    yq-go
     tree
     curl
+    wget
     unzip
     zip
+    p7zip
 
-    # 端末・リポジトリ管理
+    # 端末・リポジトリ・開発基盤
     byobu
     ghq
+    gnumake
+    nil
+    shellcheck
+    shfmt
 
-    # UART / シリアルコンソール（一般ユーザ権限での接続には dialout グループが必要）
+    # Wayland 連携・監視・システム / NW 調査
+    wl-clipboard
+    btop
+    dnsutils
+    lsof
+    pciutils
+    usbutils
+
+    # UART / シリアルコンソール（一般ユーザでの接続には dialout グループが必要）
     tio
     picocom
     minicom
