@@ -135,10 +135,11 @@
       ];
     };
 
-    # 画面下端に横幅いっぱいの常駐 Dock を配置する（左詰め・アイコン 32px）。
+    # 画面下端に横幅いっぱいの常駐 Dock を配置する（左詰め・アイコン 16px・余白縮小）。
     "org/gnome/shell/extensions/dash-to-dock" = {
       always-center-icons = false;
-      dash-max-icon-size = 32;
+      custom-theme-shrink = true;
+      dash-max-icon-size = 16;
       dock-fixed = true;
       dock-position = "BOTTOM";
       extend-height = true;
