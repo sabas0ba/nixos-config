@@ -1,6 +1,8 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 {
   virtualisation = {
+    # rootful daemon。パスワードなしでの root 昇格を防ぐため docker グループは付与せず、
+    # 利用時は sudo docker（日常の非特権用途は rootless Podman）とする。
     docker.enable = true;
 
     podman = {
@@ -13,25 +15,22 @@
       enable = true;
       qemu = {
         package = pkgs.qemu_kvm;
-        runAsRoot = true;
+        runAsRoot = false;
         swtpm.enable = true;
       };
     };
 
-    # VM への USB デバイスパススルー（シリアル変換器等）を許可する。
-    spiceUSBRedirection.enable = true;
+    # SUID root ラッパーの導入を避けるため既定では無効とする。
+    # VM へ USB デバイスをパススルーする用途ではホスト側で true に上書きする。
+    spiceUSBRedirection.enable = lib.mkDefault false;
   };
 
-  # QEMU/KVM 向け GUI 管理ツール（CLI の virsh と同じ libvirt 基盤を共有する）。
+  # QEMU/KVM 向け GUI 管理ツール（非特権利用は qemu:///session、system 接続時は polkit 認証）。
   programs.virt-manager.enable = true;
 
-  # Docker / libvirt / KVM を一般ユーザから操作する権限。
-  # なお docker・libvirtd グループは実質的に root 相当の権限を持つ。
-  users.users.user.extraGroups = [
-    "docker"
-    "libvirtd"
-    "kvm"
-  ];
+  # 非特権の KVM 仮想化支援（/dev/kvm）のみ許可する。
+  # docker・libvirtd グループは実質 root 相当のため付与しない。
+  users.users.user.extraGroups = [ "kvm" ];
 
   environment.systemPackages = with pkgs; [
     qemu
