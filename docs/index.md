@@ -74,11 +74,3 @@
    sudo nixos-rebuild boot --flake .#<new-host>
    ```
 
-## GitHub Pages 公開設定
-
-本リポジトリは外部ビルド依存を増やさず、GitHub Pages 標準のブランチ公開（`main` / `/docs`）でそのまま公開できる構成としている（`docs/_config.yml` に組み込みテーマ `jekyll-theme-primer` を指定済み）。
-
-1. リポジトリの **Settings → Pages → Build and deployment** を開く。
-2. **Source** に `Deploy from a branch`、**Branch** に `main` と `/docs` を選択して保存する。
-
-※ GitHub Free プランではプライベートリポジトリの GitHub Pages 公開は利用できないため、公開設定はリポジトリを Public に切り替えた後（または対応プラン）に有効化する。
