@@ -14,7 +14,18 @@ in
       ".claude/settings.json".source = jsonFormat.generate "claude-settings.json" {
         "$schema" = "https://json.schemastore.org/claude-code-settings.json";
         env = telemetry;
+
+        # モデル世代更新に追従するため family alias を指定する。
+        model = "opus";
+        fallbackModel = [ "default" ];
+
+        theme = "dark";
+        agentPushNotifEnabled = true;
+        inputNeededNotifEnabled = true;
+
         permissions = {
+          # deny と ask は defaultMode = "auto" でも優先される。
+          defaultMode = "auto";
           deny = [
             "Read(~/.ssh/**)"
             "Read(~/.gnupg/**)"
@@ -30,6 +41,14 @@ in
             "Read(~/.git-credentials)"
             "Read(//**/.env)"
             "Read(//**/.env.*)"
+
+            # agent 認証情報と keyring 領域。
+            "Read(~/.claude/.credentials.json)"
+            "Read(~/.codex/auth.json)"
+            "Read(~/.config/Antigravity/**)"
+            "Read(~/.gemini/antigravity/**)"
+            "Read(~/.gemini/antigravity-cli/**)"
+            "Read(~/.local/share/keyrings/**)"
           ];
           ask = [
             "Bash(sudo *)"

@@ -57,6 +57,10 @@ in
       feedback.enabled = false;
       otel.metrics_exporter = "none";
       shell_environment_policy.set = telemetry;
+
+      # 認証情報を平文 (~/.codex/auth.json) ではなく OS keyring へ保存する。
+      # "auto" は失敗時に平文へ退避するため "keyring" を明示する（D-Bus session bus 必須）。
+      cli_auth_credentials_store = "keyring";
     };
   };
 }
