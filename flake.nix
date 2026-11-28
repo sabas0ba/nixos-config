@@ -7,6 +7,12 @@
       url = "github:nix-community/home-manager/6480d7d8533b88c78cc6dcda395ab89cd546e450"; # release-26.05
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/7c9a54a7f87b4539ddbd8bda09a8a5f5f9361aa9"; # v1.1.0
+      inputs.nixpkgs.follows = "nixpkgs";
+      # 開発用フックの入力はモジュール評価に不要なため lock から除外する。
+      inputs.pre-commit.follows = "";
+    };
   };
 
   outputs =
@@ -14,6 +20,7 @@
       self,
       nixpkgs,
       home-manager,
+      lanzaboote,
       ...
     }:
     let
@@ -52,6 +59,7 @@
           inherit system;
           modules = [
             ./hosts/${host}
+            lanzaboote.nixosModules.lanzaboote
             home-manager.nixosModules.home-manager
             {
               home-manager = {
