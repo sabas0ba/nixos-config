@@ -25,6 +25,7 @@
         pkgs.nixfmt
         pkgs.statix
         pkgs.deadnix
+        pkgs.gitleaks
       ];
 
       # hardware-configuration.nix は nixos-generate-config の生成物であり、整形や
@@ -87,6 +88,10 @@
         nixfmt = mkCheck "nixfmt" (runNixfmt self "--check");
         statix = mkCheck "statix" "statix check --ignore ${generatedFile} ${self}";
         deadnix = mkCheck "deadnix" "deadnix --fail --exclude '**/${generatedFile}' ${self}";
+
+        # flake の source には .git が含まれないため、検査できるのは現在の内容だけ
+        # である。履歴全体の走査は CI または手元での `gitleaks git` で行う。
+        gitleaks = mkCheck "gitleaks" "gitleaks dir --no-banner --redact ${self}";
       };
     };
 }
