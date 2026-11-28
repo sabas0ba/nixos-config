@@ -29,6 +29,8 @@ modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアル�
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
 home/user.nix                    home-manager の構成（アプリ・Git / gh・GNOME dconf）
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
+pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
+pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 ```
 
 ホスト定義は必要なモジュールの `imports` 選択に留め、共通モジュールにホスト固有設定を書かない。共通の既定値は `lib.mkDefault` で定義し、ホスト側で上書きできる形を保つ。
@@ -127,19 +129,12 @@ UEFI 更新や Secure Boot 鍵の変更で PCR 7 が変わると自動解除は�
    ```
    ※ ノート PC（e14）では `--tpm2-with-pin=yes` を併せて指定する。
 
-### Antigravity CLI（`agy`）の更新
-
-[pkgs/antigravity-cli.nix](pkgs/antigravity-cli.nix) は公式 auto-updater manifest の URL と `sha512`（SRI 形式）で固定している。更新時は manifest から `version`・`url`・`sha512` を確認し、`nix hash convert --hash-algo sha512 --to sri <sha512>` で変換して反映する。
-
-```bash
-curl -s https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json
-```
-
 ## 方針
 
 - Flake input・GitHub Actions・外部配布物はすべて revision または digest で一意に固定し、ブランチ参照を用いない。
 - 秘密情報（パスワードハッシュ、Wi-Fi PSK、トークン、秘密鍵）をリポジトリに含めない。Nix 式への `builtins.readFile` 等による読み込みも行わない。
 - `hardware-configuration.nix` は `nixos-generate-config` の生成物と比較できるよう整形・静的解析の対象外とする。
+- 認証情報は平文ファイルを避け、OS keyring（Secret Service）に寄せる。
 
 ## 文書
 

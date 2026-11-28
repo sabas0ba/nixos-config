@@ -31,6 +31,8 @@ modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアル�
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
 home/user.nix                    home-manager の構成
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
+pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
+pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 docs/HANDOVER.md                 現在の状況と残作業
 .work/                           作業用の一時ファイル置き場（git ignore 対象）
 ```

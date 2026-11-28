@@ -50,7 +50,12 @@ primary 側 EIZO のコネクタ名が起動ごとに変わる（USB-C / DP-alt 
 
 primary 側の EIZO EV2785 を DisplayPort で直結し、コネクタ名の安定および DP-3 の 3840x2160@60 出力を確認する。
 
-### 3.3 将来検討
+### 3.3 AI Desktop App（cooldown 7 日待ち）
+
+- **Antigravity GUI**: `pkgs.antigravity` 1.23.2 は同梱 TLS 証明書の期限切れで無応答になる。cooldown 経過後の Antigravity App を digest 固定（`nix store prefetch-file`）で置き換える。
+- **ChatGPT / Codex Desktop**: `nixpkgs` の `chatgpt` は darwin 専用。cooldown 経過後に公式 apt の `.deb` を digest 固定で追加する。
+
+### 3.4 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）による他ホストからの接続
 - sops-nix（age）による秘密情報管理
