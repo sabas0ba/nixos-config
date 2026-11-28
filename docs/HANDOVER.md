@@ -51,6 +51,7 @@
 - `gh` を `programs.gh` による宣言的管理へ移行し、短命トークン（`expiring_credentials`）・SSH プロトコル・テレメトリ無効化・更新通知無効化を設定した。
 - Coding Agent の利用者共通規約（`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md`、`~/.gemini/AGENTS.md`）、`~/.claude/settings.json`、および telemetry 無効化（`modules/common/telemetry.nix`、`/etc/codex/config.toml`）を `dotfiles` 非依存で本リポジトリ内（`modules/home/agents/` 等）へ整備した。
 - o25l のデータ用ディスク（`/scratch`, `/archive`）を LUKS2 + btrfs（ラベル `scratch-luks` / `archive-luks`）で初期化し、`hosts/o25l/default.nix` と `README.md` へ反映した（システム適用・マウント確認は次回 `nixos-rebuild` 時）。
+- 公開準備の CI として `.github/workflows/check.yml` を追加した（`actions/checkout` v4.2.2 の SHA 固定、公式 Nix 2.35.3 tarball の SHA256 固定自前導入、`nix flake check` と `gitleaks git` による履歴全体走査）。
 
 ## 4. デスクトップアプリの入手性
 
@@ -135,34 +136,24 @@ EIZO EV2785（serial `0x03e164ca`）の DRM コネクタ名が boot ごとに変
 
 各項目は branch を切って実施し、動作確認後にコミットする。
 
-### 6.1 公開準備
-
-残るのは CI のみである。`LICENSE`（Apache-2.0）、`README.md`、gitleaks の `checks` への組み込みは完了している。履歴全体の走査も実施済みで、16 コミット時点で検出なしである。
-
-CI は未着手である。`.github/workflows/check.yml` で `nix flake check` と gitleaks（履歴全体）を実行したいが、本リポジトリは dotfiles と違い Dockerfile を持たないため、ランナーへ Nix を導入する action が新たに必要になる。これは新規の外部依存であり、規約に従って事前確認、既知の脆弱性と publish 経路の調査、cooldown の判断を経てから導入する。
-
-- 候補: `cachix/install-nix-action`、`DeterminateSystems/nix-installer-action`
-- 代替: dotfiles の `scripts/nix-pin.sh` と同様に、固定した installer を自前で取得して action 依存を増やさない
-- `actions/checkout` は dotfiles で既に固定済みの SHA（v4.2.2 = `11bd71901bbe5b1630ceea73d27597364c9af683`）を流用できる
-
-### 6.2 e14 の追加
+### 6.1 e14 の追加
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 6.3 Secure Boot と TPM2 自動解除（両ホスト）
+### 6.2 Secure Boot と TPM2 自動解除（両ホスト）
 
 1. `boot.initrd.systemd.enable = true;`
 2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
 3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
 4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
 
-### 6.4 ディスプレイ構成の恒久対策
+### 6.3 ディスプレイ構成の恒久対策
 
 上記「レイアウトが再起動で消える問題」を参照する。EIZO（`0x03e164ca`）を通常の
 DisplayPort で直結し、コネクタ名が安定することを確認する。あわせて DP-3 が
 3840x2160@60 を提供するかを確認する。
 
-### 6.5 将来検討
+### 6.4 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）で他ホストから作業可能にする。
 - sops-nix（age、ホスト鍵は ssh-to-age で導出）による秘密情報管理。必要になった時点で導入する。

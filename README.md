@@ -14,6 +14,7 @@
 ## 構成
 
 ```
+.github/workflows/check.yml      CI（nix flake check と gitleaks 履歴走査）
 flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks
 hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧
