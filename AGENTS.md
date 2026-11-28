@@ -20,15 +20,17 @@ flake.lock                       入力の解決結果
 hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
 hosts/<host>/hardware-configuration.nix
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
-modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、allowUnfree、/etc/codex/config.toml）
+modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
-modules/nixos/nvidia.nix         NVIDIA ドライバ。必要なホストの imports でのみ有効にする
+modules/nixos/japanese.nix       ibus + mozc、CJK フォント
+modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）
 modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd（TPM2 前提）
 modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
-modules/home/agents/             coding agent の共通規約ファイル、Claude Code 設定、telemetry 無効化
-modules/home/cli.nix             bash・vim・tmux・CLI ツール・シリアルコンソール関連
+modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
+modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
 home/user.nix                    home-manager の構成
+pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 docs/HANDOVER.md                 現在の状況と残作業
 .work/                           作業用の一時ファイル置き場（git ignore 対象）
 ```
@@ -99,4 +101,4 @@ home-manager は既存ファイルを上書きしない。`backupFileExtension` 
 
 ディスク UUID 等は秘密ではないが、可能な限りラベル指定とする。
 
-git の identity は dotfiles の `nix/home.nix` に合わせ、`sabas0ba` / `sabas0ba@outlook.com` を使う。公開リポジトリの履歴に残ることは許容する。
+git の identity は `sabas0ba` / `sabas0ba@outlook.com` を使用する。公開リポジトリの履歴に残ることは許容する。
