@@ -14,20 +14,36 @@
   };
 
   # GNOME の入力ソース。GUI で追加すると宣言的管理の外に出るため dconf で与える。
-  # engine 名は `ibus list-engine` で確認する（mozc-jp が日本語入力の本体で、
-  # mozc-on / mozc-off は入力モードを固定した変種である）。
-  dconf.settings."org/gnome/desktop/input-sources" = {
-    sources = [
-      (lib.gvariant.mkTuple [
-        "xkb"
-        "us"
-      ])
-      (lib.gvariant.mkTuple [
-        "ibus"
-        "mozc-jp"
-      ])
-    ];
-    per-window = false;
+  #
+  # xkb レイアウトが us のため、JIS のモードキー（半角/全角、変換、無変換、英数、
+  # カタカナ/ひらがな）が物理的に存在しない。Mozc の既定キーマップは MS-IME 相当で
+  # モード切り替えをこれらのキーに割り当てるため、Mozc 内部では IME on/off が
+  # できない。
+  #
+  # そのため engine は composition_mode が HIRAGANA 固定の mozc-on を使い、入力
+  # ソースの切り替え自体を「英数 ⇄ かな」のトグルとする。mozc-jp は起動時のモードが
+  # 固定されず、DIRECT で入ると US レイアウトではかなに移る手段が無い。
+  dconf.settings = {
+    "org/gnome/desktop/input-sources" = {
+      sources = [
+        (lib.gvariant.mkTuple [
+          "xkb"
+          "us"
+        ])
+        (lib.gvariant.mkTuple [
+          "ibus"
+          "mozc-on"
+        ])
+      ];
+      per-window = false;
+    };
+
+    # 既定は Super+Space である。Ctrl+Space は VSCode の候補表示と競合するが、
+    # 利用者の指定により優先する。
+    "org/gnome/desktop/wm/keybindings" = {
+      switch-input-source = [ "<Control>space" ];
+      switch-input-source-backward = [ "<Shift><Control>space" ];
+    };
   };
 
   home.packages = with pkgs; [
