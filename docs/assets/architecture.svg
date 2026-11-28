@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="nixos-config Architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+      .sec-label { font: 700 11px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #334155; letter-spacing: 0.04em; }
+      .box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+      .box-blue { fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.5; rx: 8; }
+      .box-teal { fill: #f0fdfa; stroke: #5eead4; stroke-width: 1.5; rx: 8; }
+      .box-amber { fill: #fffbeb; stroke: #fcd34d; stroke-width: 1.5; rx: 8; }
+      .box-dark { fill: #0f172a; stroke: #0f172a; stroke-width: 1.5; rx: 8; }
+      .code { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #0f172a; }
+      .code-sm { font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #334155; }
+      .desc { font: 400 11px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+      .dark-title { font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #f8fafc; }
+      .dark-desc { font: 400 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #cbd5e1; }
+      .line { stroke: #475569; stroke-width: 1.6; fill: none; }
+      .line-accent { stroke: #0f766e; stroke-width: 1.6; fill: none; stroke-dasharray: 5 3; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="960" height="560" rx="10"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">nixos-config Architecture</text>
+  <text x="28" y="54" class="subtitle">Flake evaluation, module layering, Single Source of Truth (SSOT), and per-host composition</text>
+
+  <!-- Layer 1: Flake Inputs & Pinned External Packages -->
+  <text x="28" y="84" class="sec-label">1. PINNED INPUTS &amp; EXTERNAL PACKAGES</text>
+
+  <rect x="28" y="94" width="210" height="62" class="box-blue"/>
+  <text x="42" y="116" class="code">nixpkgs</text>
+  <text x="42" y="133" class="desc">rev-pinned (nixos-26.05)</text>
+  <text x="42" y="148" class="desc">OS, desktop, dev &amp; check tools</text>
+
+  <rect x="254" y="94" width="210" height="62" class="box-blue"/>
+  <text x="268" y="116" class="code">home-manager</text>
+  <text x="268" y="133" class="desc">rev-pinned (follows nixpkgs)</text>
+  <text x="268" y="148" class="desc">user env, dotfiles, dconf</text>
+
+  <rect x="480" y="94" width="210" height="62" class="box-blue"/>
+  <text x="494" y="116" class="code">lanzaboote</text>
+  <text x="494" y="133" class="desc">rev-pinned (v1.1.0, follows nixpkgs)</text>
+  <text x="494" y="148" class="desc">Secure Boot signed UKI</text>
+
+  <rect x="706" y="94" width="226" height="62" class="box-amber"/>
+  <text x="720" y="116" class="code">pkgs/*.nix</text>
+  <text x="720" y="133" class="desc">SRI digest-pinned official binaries</text>
+  <text x="720" y="148" class="code-sm">agy / claude-desktop / claude-code</text>
+
+  <!-- Layer 2: flake.nix Orchestrator -->
+  <rect x="28" y="182" width="904" height="46" class="box"/>
+  <text x="44" y="203" class="code">flake.nix</text>
+  <text x="132" y="203" class="desc">mkHost(host) -&gt; nixosConfigurations.&lt;host&gt;  |  devShells.default  |  formatter (nixfmt)  |  checks (nixfmt, statix, deadnix, gitleaks)</text>
+  <text x="44" y="220" class="desc">Single entry point: pins all inputs in flake.lock and injects lanzaboote + home-manager into each host</text>
+
+  <!-- Arrows Layer 1 -> Layer 2 -->
+  <path d="M 133 156 L 133 180" class="line" marker-end="url(#arrow)"/>
+  <path d="M 359 156 L 359 180" class="line" marker-end="url(#arrow)"/>
+  <path d="M 585 156 L 585 180" class="line" marker-end="url(#arrow)"/>
+  <path d="M 819 156 L 819 180" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3: Host & System Modules -->
+  <text x="28" y="256" class="sec-label">2. HOST COMPOSITION &amp; NIXOS MODULES</text>
+
+  <!-- Left: hosts/<host>/ -->
+  <rect x="28" y="266" width="268" height="108" class="box"/>
+  <text x="42" y="288" class="code">hosts/&lt;host&gt;/</text>
+  <text x="42" y="307" class="code-sm">default.nix</text>
+  <text x="42" y="322" class="desc">Selects imports, hostName, LUKS / mounts,</text>
+  <text x="42" y="335" class="desc">per-host overrides only</text>
+  <text x="42" y="354" class="code-sm">hardware-configuration.nix</text>
+  <text x="42" y="368" class="desc">nixos-generate-config output (lint excluded)</text>
+
+  <!-- Center: modules/nixos/ -->
+  <rect x="320" y="266" width="376" height="108" class="box"/>
+  <text x="334" y="288" class="code">modules/nixos/</text>
+  <text x="468" y="288" class="desc">(composable units, lib.mkDefault)</text>
+  <text x="334" y="308" class="code-sm">base.nix            desktop/gnome.nix</text>
+  <text x="334" y="325" class="code-sm">japanese.nix        nvidia.nix</text>
+  <text x="334" y="342" class="code-sm">secureboot.nix      virtualisation.nix</text>
+  <text x="334" y="362" class="desc">No host-specific values inside shared modules</text>
+
+  <!-- Right: modules/common/ (SSOT) -->
+  <rect x="720" y="266" width="212" height="108" class="box-teal"/>
+  <text x="734" y="288" class="code">modules/common/</text>
+  <text x="734" y="308" class="code-sm">telemetry.nix</text>
+  <text x="734" y="325" class="desc">Single Source of Truth for</text>
+  <text x="734" y="339" class="desc">telemetry opt-out env vars</text>
+  <text x="734" y="358" class="desc">Shared by NixOS &amp; Home Mgr</text>
+
+  <!-- Arrows Layer 2 -> Layer 3 -->
+  <path d="M 162 228 L 162 264" class="line" marker-end="url(#arrow)"/>
+  <!-- Host -> NixOS modules -->
+  <path d="M 296 320 L 318 320" class="line" marker-end="url(#arrow)"/>
+  <!-- SSOT -> base.nix -->
+  <path d="M 720 306 L 698 306" class="line-accent" marker-end="url(#arrow-accent)"/>
+
+  <!-- Layer 4: Home Manager -->
+  <text x="28" y="402" class="sec-label">3. USER ENVIRONMENT (HOME MANAGER)</text>
+
+  <rect x="28" y="412" width="332" height="72" class="box"/>
+  <text x="42" y="434" class="code">home/user.nix</text>
+  <text x="42" y="451" class="desc">Desktop apps, Git / gh (keyring + SSH), global</text>
+  <text x="42" y="466" class="desc">gitleaks pre-commit hook, GNOME dconf &amp; extensions</text>
+
+  <rect x="384" y="412" width="548" height="72" class="box"/>
+  <text x="398" y="434" class="code">modules/home/</text>
+  <text x="398" y="452" class="code-sm">agents/</text>
+  <text x="456" y="452" class="desc">AGENTS.md, Claude/Gemini/Codex rules &amp; deny policy</text>
+  <text x="398" y="469" class="code-sm">cli.nix</text>
+  <text x="456" y="469" class="desc">bash, vim, tmux, dev &amp; serial CLI</text>
+  <text x="676" y="469" class="code-sm">mozc/</text>
+  <text x="720" y="469" class="desc">textproto -&gt; protobuf -&gt; config1.db</text>
+
+  <!-- Arrows Layer 2/3 -> Layer 4 -->
+  <path d="M 194 374 L 194 410" class="line" marker-end="url(#arrow)"/>
+  <path d="M 360 448 L 382 448" class="line" marker-end="url(#arrow)"/>
+  <!-- SSOT -> modules/home/agents -->
+  <path d="M 826 374 L 826 410" class="line-accent" marker-end="url(#arrow-accent)"/>
+
+  <!-- Layer 5: Output -->
+  <rect x="28" y="504" width="904" height="42" class="box-dark"/>
+  <text x="44" y="529" class="dark-title">Output: /nix/store/...-nixos-system-&lt;host&gt;</text>
+  <text x="414" y="529" class="dark-desc">Signed UKI (/boot/EFI/Linux) + TPM2 LUKS2 + Declarative System &amp; User Profile</text>
+
+  <path d="M 480 484 L 480 502" class="line" marker-end="url(#arrow)"/>
+</svg>

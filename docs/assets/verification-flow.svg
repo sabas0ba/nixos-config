@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 310" width="960" height="310" role="img" aria-label="Verification and Security Pipeline">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+      .card { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+      .card-hi { fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.5; rx: 8; }
+      .card-sec { fill: #f0fdf4; stroke: #86efac; stroke-width: 1.5; rx: 8; }
+      .badge { fill: #0f172a; rx: 4; }
+      .badge-txt { font: 700 10.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #f8fafc; }
+      .head { font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #0f172a; }
+      .item { font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #1e293b; }
+      .desc { font: 400 11px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+      .line { stroke: #475569; stroke-width: 1.6; fill: none; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="960" height="310" rx="10"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Verification &amp; Security Pipeline</text>
+  <text x="28" y="54" class="subtitle">Identical pinned checks across local development, git commit gate, CI, and host runtime</text>
+
+  <!-- Stage 1 -->
+  <rect x="28" y="76" width="212" height="206" class="card"/>
+  <rect x="42" y="90" width="66" height="20" class="badge"/>
+  <text x="51" y="104" class="badge-txt">STAGE 1</text>
+  <text x="42" y="130" class="head">nix flake check</text>
+  <text x="42" y="148" class="desc">Local single entry point</text>
+  <text x="42" y="174" class="item">- nixosConfigurations</text>
+  <text x="42" y="194" class="item">- nixfmt (RFC 166)</text>
+  <text x="42" y="214" class="item">- statix / deadnix</text>
+  <text x="42" y="234" class="item">- gitleaks dir</text>
+  <text x="42" y="262" class="desc">All tools from pinned nixpkgs</text>
+
+  <!-- Stage 2 -->
+  <rect x="262" y="76" width="212" height="206" class="card"/>
+  <rect x="276" y="90" width="66" height="20" class="badge"/>
+  <text x="285" y="104" class="badge-txt">STAGE 2</text>
+  <text x="276" y="130" class="head">pre-commit hook</text>
+  <text x="276" y="148" class="desc">Global across all repos</text>
+  <text x="276" y="174" class="item">- core.hooksPath</text>
+  <text x="276" y="194" class="item">- gitleaks git --staged</text>
+  <text x="276" y="214" class="item">- chains repo local hook</text>
+  <text x="276" y="242" class="desc">No 3rd-party hook framework;</text>
+  <text x="276" y="258" class="desc">uses pinned nixpkgs gitleaks</text>
+
+  <!-- Stage 3 -->
+  <rect x="496" y="76" width="212" height="206" class="card-hi"/>
+  <rect x="510" y="90" width="66" height="20" class="badge"/>
+  <text x="519" y="104" class="badge-txt">STAGE 3</text>
+  <text x="510" y="130" class="head">GitHub Actions</text>
+  <text x="510" y="148" class="desc">.github/workflows/check.yml</text>
+  <text x="510" y="174" class="item">- checkout (SHA pinned)</text>
+  <text x="510" y="194" class="item">- Nix tarball (SHA256)</text>
+  <text x="510" y="214" class="item">- nix flake check</text>
+  <text x="510" y="234" class="item">- gitleaks git (history)</text>
+  <text x="510" y="262" class="desc">No 3rd-party Nix actions</text>
+
+  <!-- Stage 4 -->
+  <rect x="730" y="76" width="202" height="206" class="card-sec"/>
+  <rect x="744" y="90" width="66" height="20" class="badge"/>
+  <text x="753" y="104" class="badge-txt">RUNTIME</text>
+  <text x="744" y="130" class="head">Host Hardening</text>
+  <text x="744" y="148" class="desc">Defense-in-depth defaults</text>
+  <text x="744" y="174" class="item">- Secure Boot + TPM2</text>
+  <text x="744" y="194" class="item">- OS keyring (gh/codex)</text>
+  <text x="744" y="214" class="item">- Rootless Podman</text>
+  <text x="744" y="234" class="item">- qemu.runAsRoot=false</text>
+  <text x="744" y="262" class="desc">No plaintext creds in repo</text>
+
+  <!-- Arrows -->
+  <path d="M 240 179 L 260 179" class="line" marker-end="url(#arrow)"/>
+  <path d="M 474 179 L 494 179" class="line" marker-end="url(#arrow)"/>
+  <path d="M 708 179 L 728 179" class="line" marker-end="url(#arrow)"/>
+</svg>

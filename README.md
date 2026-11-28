@@ -1,5 +1,7 @@
 # nixos-config
 
+[![Check](https://github.com/sabas0ba/nixos-config/actions/workflows/check.yml/badge.svg)](https://github.com/sabas0ba/nixos-config/actions/workflows/check.yml)
+
 複数ホストの NixOS 環境を Flakes と Home Manager で宣言的に管理するリポジトリである。OS 構成からデスクトップ・シェル・基本開発ツール・coding agent の運用規約まで、本リポジトリ単体でベース環境を完結させる。
 
 ※ 言語やプロジェクト固有の toolchain は各プロジェクト側の `flake.nix`（`nix develop`）に委ねる。
@@ -31,6 +33,7 @@ home/user.nix                    home-manager の構成（アプリ・Git / gh�
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
+docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 ```
 
@@ -69,6 +72,7 @@ readlink -f /run/current-system
 
 ## 文書
 
+- [docs/index.md](docs/index.md) — アーキテクチャ図解・ディレクトリ仕様・流用ガイド（GitHub Pages: `https://sabas0ba.github.io/nixos-config/`）
 - [docs/setup.md](docs/setup.md) — ディスク初期化・Secure Boot / TPM2 の導入および復旧手順
 - [AGENTS.md](AGENTS.md) — coding agent 向けの作業規約
 

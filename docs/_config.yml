@@ -1,0 +1,5 @@
+title: nixos-config
+description: Declarative multi-host NixOS configuration with Flakes, Home Manager, Secure Boot / TPM2, and supply-chain pinning.
+lang: ja
+theme: jekyll-theme-primer
+markdown: kramdown
