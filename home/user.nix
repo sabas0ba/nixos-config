@@ -1,15 +1,55 @@
 { pkgs, lib, ... }:
 {
-  home.stateVersion = "26.05";
+  home = {
+    stateVersion = "26.05";
+
+    # gh は Nix で版を固定しているため、実行時の更新通知チェックを無効化する。
+    sessionVariables = {
+      GH_NO_UPDATE_NOTIFIER = "1";
+    };
+
+    packages = with pkgs; [
+      google-chrome
+      vscode
+
+      # coding agent。利用者共通の規約ファイル（~/.codex/AGENTS.md、
+      # ~/.gemini/AGENTS.md 等）の配置は dotfiles の nix/home.nix が行う。
+      claude-code
+      codex
+      antigravity
+
+      # Antigravity CLI（agy）。nixpkgs には無いため自前の derivation を使う。
+      (callPackage ../pkgs/antigravity-cli.nix { })
+
+      # Git の SSH 認証用。鍵の生成と登録は利用者が各ホストで実施する。
+      openssh
+    ];
+  };
+
   xdg.userDirs = {
     enable = true;
     createDirectories = true;
   };
-  programs.git = {
-    enable = true;
-    settings.user = {
-      name = "sabas0ba";
-      email = "sabas0ba@outlook.com";
+  programs = {
+    git = {
+      enable = true;
+      settings.user = {
+        name = "sabas0ba";
+        email = "sabas0ba@outlook.com";
+      };
+    };
+
+    # GitHub の操作。認証情報はリポジトリに置かず、各ホストで gh auth login
+    # により OS キーリングへ保持する。短命トークンとテレメトリ無効化を既定とし、
+    # Git 操作は SSH 鍵へ分離するため credential helper は無効にする。
+    gh = {
+      enable = true;
+      gitCredentialHelper.enable = false;
+      settings = {
+        expiring_credentials = "enabled";
+        git_protocol = "ssh";
+        telemetry = "disabled";
+      };
     };
   };
 
@@ -45,23 +85,4 @@
       switch-input-source-backward = [ "<Shift><Control>space" ];
     };
   };
-
-  home.packages = with pkgs; [
-    google-chrome
-    vscode
-
-    # coding agent。利用者共通の規約ファイル（~/.codex/AGENTS.md、
-    # ~/.gemini/AGENTS.md 等）の配置は dotfiles の nix/home.nix が行う。
-    claude-code
-    codex
-    antigravity
-
-    # Antigravity CLI（agy）。nixpkgs には無いため自前の derivation を使う。
-    (callPackage ../pkgs/antigravity-cli.nix { })
-
-    # GitHub の操作。認証情報はリポジトリに置かず、各ホストで gh auth login
-    # または SSH 鍵により保持する。
-    gh
-    openssh
-  ];
 }
