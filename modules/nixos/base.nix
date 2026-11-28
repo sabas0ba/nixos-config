@@ -37,6 +37,7 @@ in
     extraGroups = [
       "wheel"
       "networkmanager"
+      "dialout"
     ];
   };
   zramSwap.enable = true;

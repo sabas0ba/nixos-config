@@ -1,6 +1,10 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ../modules/home/agents ];
+  imports = [
+    ../modules/home/agents
+    ../modules/home/cli.nix
+    ../modules/home/mozc
+  ];
 
   home = {
     stateVersion = "26.05";
@@ -36,9 +40,12 @@
   programs = {
     git = {
       enable = true;
-      settings.user = {
-        name = "sabas0ba";
-        email = "sabas0ba@outlook.com";
+      settings = {
+        user = {
+          name = "sabas0ba";
+          email = "sabas0ba@outlook.com";
+        };
+        ghq.root = "~/repos";
       };
     };
 
