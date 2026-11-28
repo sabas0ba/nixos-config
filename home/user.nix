@@ -1,5 +1,7 @@
 { pkgs, lib, ... }:
 {
+  imports = [ ../modules/home/agents ];
+
   home = {
     stateVersion = "26.05";
 
@@ -13,7 +15,8 @@
       vscode
 
       # coding agent。利用者共通の規約ファイル（~/.codex/AGENTS.md、
-      # ~/.gemini/AGENTS.md 等）の配置は dotfiles の nix/home.nix が行う。
+      # ~/.gemini/AGENTS.md、~/.claude/CLAUDE.md 等）と telemetry 無効化は
+      # modules/home/agents が配置する。
       claude-code
       codex
       antigravity

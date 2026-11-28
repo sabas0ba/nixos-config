@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }: {
+{ pkgs, lib, ... }:
+let
+  telemetry = import ../common/telemetry.nix;
+  tomlFormat = pkgs.formats.toml { };
+in
+{
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
@@ -36,5 +41,16 @@
   };
   zramSwap.enable = true;
   nixpkgs.config.allowUnfree = true;
-  environment.systemPackages = with pkgs; [ git ];
+  environment = {
+    systemPackages = with pkgs; [ git ];
+
+    # Codex CLI の system 層設定。telemetry を環境変数で制御できず、
+    # user 層 (~/.codex/config.toml) は Codex 自身が書き込むため system 層へ置く。
+    etc."codex/config.toml".source = tomlFormat.generate "codex-config.toml" {
+      analytics.enabled = false;
+      feedback.enabled = false;
+      otel.metrics_exporter = "none";
+      shell_environment_policy.set = telemetry;
+    };
+  };
 }
