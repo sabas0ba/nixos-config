@@ -22,6 +22,7 @@ modules/nixos/base.nix           全ホスト共通
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ
+modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd
 modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・CLI ツール・シリアルコンソール関連
@@ -83,6 +84,48 @@ sudo cryptsetup close <name>
 ```
 
 初回マウント後、一般利用者から書き込む場合は `sudo chown user:users /scratch /archive` で所有権を設定する。
+
+### Secure Boot と TPM2 自動解除
+
+`modules/nixos/secureboot.nix` を有効化したホストでは、Lanzaboote により署名済み UKI を生成し、`systemd` initrd と TPM2（PCR 7）で LUKS を自動解除する。
+
+#### 初回導入手順
+
+1. Secure Boot 鍵を生成する（`nixos-rebuild boot` の前に `/var/lib/sbctl` を用意する）。
+   ```bash
+   sudo nix run nixpkgs#sbctl -- create-keys
+   ```
+   ※ すでに `sbctl` が導入済みであれば `sudo sbctl create-keys` でよい。
+2. 構成を反映し、署名済み UKI が生成されたことを確認する（この時点では Secure Boot は無効のまま再起動して起動を確認する）。
+   ```bash
+   sudo nixos-rebuild boot --flake .#<host>
+   sudo sbctl verify
+   ```
+3. UEFI 設定画面（`systemctl reboot --firmware-setup`）で Secure Boot を **Setup Mode**（キー消去 / Reset to Setup Mode）に切り替えて起動し、鍵を登録する。GPU 等の Option ROM 署名を維持するため `--microsoft` を必ず付ける。
+   ```bash
+   sudo sbctl status
+   sudo sbctl enroll-keys --microsoft
+   ```
+4. 再起動して UEFI で Secure Boot を **Enabled** にし、起動後に `bootctl status` で `Secure Boot: enabled (user)` を確認する。
+5. Secure Boot 有効化後（PCR 7 確定後）に、各 LUKS デバイスへリカバリキーと TPM2 を登録する。既存のパスフレーズスロットは残す。
+   ```bash
+   # リカバリキーを作成し、安全なオフライン保管先へ控える
+   sudo systemd-cryptenroll --recovery-key <luks-device>
+
+   # TPM2 登録（デスクトップ o25l は PIN なし、ノート e14 は --tpm2-with-pin=yes を付与）
+   sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 <luks-device>
+   ```
+
+#### 復旧手順（TPM2 自動解除が失敗した場合）
+
+UEFI ファームウェア更新や Secure Boot 鍵の変更により PCR 7 の値が変わると TPM2 自動解除は失敗するが、そのまま通常の LUKS パスフレーズ入力へフォールバックする。
+
+1. 既存のパスフレーズまたは控えておいたリカバリキーで起動・復号する。
+2. 起動後、古い TPM2 スロットを差し替えて再登録する。
+   ```bash
+   sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks-device>
+   ```
+   ※ ノート PC（e14）では `--tpm2-with-pin=yes` を併せて指定する。
 
 ## 方針
 

@@ -23,6 +23,7 @@ modules/common/telemetry.nix     telemetry・データ収集無効化の環境�
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、allowUnfree、/etc/codex/config.toml）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
 modules/nixos/nvidia.nix         NVIDIA ドライバ。必要なホストの imports でのみ有効にする
+modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd（TPM2 前提）
 modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
 modules/home/agents/             coding agent の共通規約ファイル、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・CLI ツール・シリアルコンソール関連
