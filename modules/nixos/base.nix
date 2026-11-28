@@ -4,10 +4,25 @@ let
   tomlFormat = pkgs.formats.toml { };
 in
 {
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
+  nix = {
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      auto-optimise-store = true;
+    };
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 30d";
+    };
+  };
+
+  services.btrfs.autoScrub = {
+    enable = lib.mkDefault true;
+    interval = lib.mkDefault "monthly";
+  };
   boot.loader = {
     systemd-boot.enable = true;
     systemd-boot.configurationLimit = 10;
