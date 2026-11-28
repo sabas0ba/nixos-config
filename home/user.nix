@@ -113,10 +113,12 @@
     };
 
     # 入力ソース切替は Ctrl+Space（VS Code の候補表示より優先）、Super+D はデスクトップ表示。
+    # unmaximize は Tiling Assistant の tile-bottom-half（Super+Down）との競合を避けるため無効化する。
     "org/gnome/desktop/wm/keybindings" = {
       switch-input-source = [ "<Control>space" ];
       switch-input-source-backward = [ "<Shift><Control>space" ];
       show-desktop = [ "<Super>d" ];
+      unmaximize = lib.gvariant.mkEmptyArray lib.gvariant.type.string;
     };
 
     # Super+E でホームフォルダ（ファイルマネージャ）を開く。
@@ -130,10 +132,16 @@
     };
 
     # dynamic-keybinding-behavior = 3 は Tiling State (Windows)。
-    # 競合する GNOME 標準の Super+矢印と edge-tiling は拡張側で自動上書きされる。
+    # 既定では Super+Down が restore-window（常にタイリング解除）に割り当てられているため、
+    # tile-bottom-half へ付け替えて左半→左下・右半→右下・未タイリング時→最小化の Windows 互換動作にする。
     "org/gnome/shell/extensions/tiling-assistant" = {
       dynamic-keybinding-behavior = 3;
       enable-tiling-popup = false;
+      restore-window = lib.gvariant.mkEmptyArray lib.gvariant.type.string;
+      tile-bottom-half = [
+        "<Super>Down"
+        "<Super>KP_2"
+      ];
       window-gap = 0;
     };
   };
