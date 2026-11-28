@@ -30,6 +30,9 @@
 
       # Git の SSH 認証用。鍵の生成と登録は利用者が各ホストで実施する。
       openssh
+
+      # GNOME で Windows 互換の Super+矢印 四隅スナップを実現する拡張。
+      gnomeExtensions.tiling-assistant
     ];
   };
 
@@ -89,10 +92,30 @@
     };
 
     # 既定は Super+Space である。Ctrl+Space は VSCode の候補表示と競合するが、
-    # 利用者の指定により優先する。
+    # 利用者の指定により優先する。Super+D は Windows 互換のデスクトップ表示。
     "org/gnome/desktop/wm/keybindings" = {
       switch-input-source = [ "<Control>space" ];
       switch-input-source-backward = [ "<Shift><Control>space" ];
+      show-desktop = [ "<Super>d" ];
+    };
+
+    # Windows 互換のファイルマネージャ起動（ホームフォルダを開く）。
+    "org/gnome/settings-daemon/plugins/media-keys" = {
+      home = [ "<Super>e" ];
+    };
+
+    "org/gnome/shell" = {
+      disable-user-extensions = false;
+      enabled-extensions = [ "tiling-assistant@leleat-on-github" ];
+    };
+
+    # Windows 互換の Super+矢印スナップ（半画面 → 四隅 1/4 → 隣モニタ遷移）。
+    # dynamic-keybinding-behavior = 3 は Tiling State (Windows)。
+    # 競合する GNOME 標準の Super+矢印と edge-tiling は拡張側で自動上書きされる。
+    "org/gnome/shell/extensions/tiling-assistant" = {
+      dynamic-keybinding-behavior = 3;
+      enable-tiling-popup = true;
+      window-gap = 0;
     };
   };
 }

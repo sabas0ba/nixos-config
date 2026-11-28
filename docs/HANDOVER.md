@@ -57,6 +57,7 @@
 - 仮想化・コンテナ環境モジュール（`modules/nixos/virtualisation.nix`: Docker・Podman・QEMU/KVM・libvirtd・virt-manager・swtpm・Spice USB パススルー）を追加し、o25l で有効化した。
 - o25l へ Lanzaboote（`v1.1.0`・`modules/nixos/secureboot.nix`）と `systemd` initrd を導入し、`sbctl enroll-keys --microsoft --firmware-builtin` で Secure Boot（`enabled (user)`）を有効化した。全 3 ディスク（OS `/`・`/scratch`・`/archive`）にリカバリキーと TPM2（PCR 7・PIN なし）を登録し、再起動時のパスフレーズ省略による自動解除を確認した。
 - GitHub へ private リポジトリ（`origin`）として push し、構成を退避した。
+- GNOME へ `Tiling Assistant`（Windows 互換の `Super+矢印` 四隅スナップ）および `Super+D`（デスクトップ表示）・`Super+E`（ファイルマネージャ起動）を追加した。
 
 ## 4. デスクトップアプリの入手性
 
