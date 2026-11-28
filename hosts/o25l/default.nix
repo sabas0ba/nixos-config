@@ -3,6 +3,7 @@
     ./hardware-configuration.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/desktop/gnome.nix
+    ../../modules/nixos/japanese.nix
     ../../modules/nixos/nvidia.nix
   ];
   networking.hostName = "o25l";
