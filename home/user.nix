@@ -19,12 +19,13 @@
       vscode
 
       # coding agent（共通規約と telemetry 無効化は modules/home/agents で管理）
-      claude-code
       codex
       antigravity
 
-      # Antigravity CLI（agy）。nixpkgs 未収録のため digest 固定で取得する。
+      # 公式配布物を digest 固定で取得するパッケージ（nixpkgs 未収録または収録版が古いもの）。
       (callPackage ../pkgs/antigravity-cli.nix { })
+      (callPackage ../pkgs/claude-desktop.nix { })
+      (callPackage ../pkgs/claude-code.nix { })
 
       # Git の SSH 認証用。鍵の生成と登録は各ホストで実施する。
       openssh
