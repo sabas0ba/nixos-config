@@ -35,6 +35,8 @@
 - デスクトップ設定の移植。`/etc/nixos/configuration.nix` から `services.xserver.xkb`、`services.printing`、PipeWire（`services.pulseaudio.enable = false` 込み）、`security.rtkit` を `desktop/gnome.nix` へ、`i18n.*` と `users.users.user.description` を `base.nix` へ移した。`programs.firefox` は不要と判断し移植していない。
 - NVIDIA ドライバ。`gnome.nix` に混入していた NVIDIA 設定を `nvidia.nix` へ分離し、o25l の imports で有効化した。世代 6 で `nvidia-smi` 確認済み（RTX 2070 SUPER, driver 595.112.07）。
 - `AGENTS.md` と `CLAUDE.md` を追加し、恒久的な規約を本書から移管した。`.gitignore` に `.work/` 等を追加した。
+- devShell と `checks` を追加し、`nix flake check` で `nixfmt`・`statix`・`deadnix` を実行するようにした。全ファイルへ `nixfmt` を適用し、`statix` の指摘を解消した。
+- flake input をブランチ参照からリビジョン固定へ変更した。
 
 ## 4. 残作業（推奨順）
 
@@ -91,9 +93,10 @@ fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
 ### 4.3 公開準備
 
 - `LICENSE` を追加する。
-- `git-hooks.nix` を flake input に追加し、pre-commit で gitleaks（staged）と nixfmt を実行する。
 - `.github/workflows/check.yml` で `nix flake check` と gitleaks（履歴全体）を実行する。action は commit SHA で固定する。
+- gitleaks を `checks` に追加するか、`git-hooks.nix` を flake input に追加して pre-commit（staged）で実行するかを決める。`nixfmt`・`statix`・`deadnix` は `nix flake check` に入ったため、pre-commit での重複は不要である。
 - 公開前に履歴全体をスキャンする。
+- `README.md` を追加する。現在リポジトリの説明は `AGENTS.md` と本書にしかない。
 
 ### 4.4 e14 の追加
 
