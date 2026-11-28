@@ -6,8 +6,10 @@
   };
   programs.git = {
     enable = true;
-    userName = "sabas0ba";
-    userEmail = "sabas0ba@outlook.com";
+    settings.user = {
+      name = "sabas0ba";
+      email = "sabas0ba@outlook.com";
+    };
   };
   home.packages = with pkgs; [
     google-chrome
