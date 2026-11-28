@@ -43,7 +43,7 @@
 - ディスプレイ配置とメインディスプレイを設定した（下記「ディスプレイ構成」を参照）。世代 7 で再起動後も維持されることを確認した。
 - `LICENSE`（Apache-2.0、dotfiles と同一）と `README.md` を追加した。
 - gitleaks を `checks` に追加した。履歴全体の走査も実施済み（16 コミット、検出なし）。
-- 日本語入力の入力ソース（`xkb us` と `ibus mozc-jp`）を home-manager の dconf で宣言した。GNOME の GUI 操作は不要になった。
+- 日本語入力の入力ソースと切り替えキーを home-manager の dconf で宣言した。GNOME の GUI 操作は不要になった（下記「日本語入力の切り替え」を参照）。
 - GitHub 操作のため `gh` と `openssh` を追加した。鍵の生成と認証は利用者が各ホストで実施する。
 - Antigravity CLI（`agy`）を `pkgs/antigravity-cli.nix` として digest 固定で追加した。`agy --version` が 1.5.19 を返すことを確認した。
 
@@ -57,6 +57,22 @@
 | ChatGPT desktop app | **Linux 版が存在しない。** nixpkgs の `chatgpt` は `platforms = [ x86_64-darwin aarch64-darwin ]` で、取得元も OpenAI 配布の `.dmg` である。本ホストには導入できない |
 
 Claude と ChatGPT を GUI で使う場合、現時点の選択肢は Chrome 等のブラウザである。`xdg.desktopEntries` で Chrome の `--app=` を使った起動項目を宣言すれば、単独ウィンドウのアプリとして扱える。採否は未決である。
+
+### 日本語入力の切り替え
+
+| キー | 動作 |
+|---|---|
+| `Ctrl+Space` | 英数（`xkb us`）⇄ かな（`ibus mozc-on`） |
+| `Shift+Ctrl+Space` | 逆送り |
+| `F6` / `F7` / `F8` / `F9` / `F10` | 変換中のモード変更（ひらがな / カタカナ / 半角 / 全角英数 / 半角英数） |
+
+xkb レイアウトが `us` のため、JIS のモードキー（半角/全角、変換、無変換、英数、カタカナ/ひらがな）が物理的に存在しない。Mozc の既定キーマップは MS-IME 相当でモード切り替えをこれらのキーに割り当てるため、**Mozc 内部では IME on/off ができない**。
+
+このため engine は `composition_mode` が HIRAGANA 固定の `mozc-on` を使い、入力ソースの切り替え自体を英数 / かなのトグルとしている。`mozc-jp` は起動時のモードが固定されず、DIRECT で入ると US レイアウトではかなに移る手段が無い。
+
+切り替えキーは利用者の指定により `Ctrl+Space` である（GNOME の既定は `Super+Space`）。`Ctrl+Space` は VSCode の候補表示と競合し、GNOME のグローバル binding が先に奪うため、VSCode 側で候補表示を別キーへ振り直す必要がある。
+
+JIS キーボードを使うホストを追加する場合は、この回避は不要であり `mozc-jp` と既定キーで足りる。ホスト間で差が出るため、`home/user.nix` ではなくホスト側で上書きできる形に移すことを検討する。
 
 ### Antigravity CLI の更新
 
