@@ -43,8 +43,20 @@
 - ディスプレイ配置とメインディスプレイを設定した（下記「ディスプレイ構成」を参照）。世代 7 で再起動後も維持されることを確認した。
 - `LICENSE`（Apache-2.0、dotfiles と同一）と `README.md` を追加した。
 - gitleaks を `checks` に追加した。履歴全体の走査も実施済み（16 コミット、検出なし）。
+- 日本語入力の入力ソース（`xkb us` と `ibus mozc-jp`）を home-manager の dconf で宣言した。GNOME の GUI 操作は不要になった。
+- GitHub 操作のため `gh` と `openssh` を追加した。鍵の生成と認証は利用者が各ホストで実施する。
 
-## 4. ディスプレイ構成（o25l）
+## 4. デスクトップアプリの入手性
+
+| 対象 | 状態 |
+|---|---|
+| antigravity CLI | 導入済み。`antigravity` が CLI 本体であり、`--diff` / `--merge` / `--goto` 等の VSCode 系オプションを持つ。別の agent CLI バイナリは同パッケージに含まれない |
+| Claude desktop app | **Linux 版が存在しない。** nixpkgs にも無い（`claude-code` 等の CLI 系のみ）。非公式の再パッケージ（Windows 版を展開する community flake）は存在するが、「可能な限り公式 component を選ぶ」規約に反するため採用しない |
+| ChatGPT desktop app | **Linux 版が存在しない。** nixpkgs の `chatgpt` は `platforms = [ x86_64-darwin aarch64-darwin ]` で、取得元も OpenAI 配布の `.dmg` である。本ホストには導入できない |
+
+Claude と ChatGPT を GUI で使う場合、現時点の選択肢は Chrome 等のブラウザである。`xdg.desktopEntries` で Chrome の `--app=` を使った起動項目を宣言すれば、単独ウィンドウのアプリとして扱える。採否は未決である。
+
+## 5. ディスプレイ構成（o25l）
 
 モニタ 3 台。論理サイズは 3 台とも 2560x1440 である。
 
@@ -74,11 +86,11 @@ EIZO EV2785（serial `0x03e164ca`）の DRM コネクタ名が boot ごとに変
 側の変更となる。あわせて DP-3 が現在 3840x2160@60 を提供せず 30Hz に留まる点も、
 帯域の共有が原因である可能性が高い。
 
-## 5. 残作業（推奨順）
+## 6. 残作業（推奨順）
 
 各項目は branch を切って実施し、動作確認後にコミットする。
 
-### 5.1 dotfiles との home 構成の分担
+### 6.1 dotfiles との home 構成の分担
 
 o25l では dotfiles の home-manager 構成が適用されておらず、本リポジトリの `home/user.nix` が唯一の home-manager 構成である。このため dotfiles が `home.file`（`recursive = true`）で配置する agent の規約ファイルが存在しない。確認結果は以下である。
 
@@ -94,7 +106,7 @@ codex と antigravity を導入した一方で、利用者共通規約がそれ�
 - 案 B: dotfiles の `nix/home.nix` 全体を読み込む。重複は無いが、WSL 向けなど不要な構成も入る。
 - 案 C: 内容を本リポジトリへ複製する。二重管理となり、過去に git identity の記述が齟齬を起こした経緯があるため推奨しない。
 
-### 5.2 データ用ディスク（/scratch, /archive）
+### 6.2 データ用ディスク（/scratch, /archive）
 
 インストーラでは触れていない。以下を利用者の確認のうえで実施する（破壊的操作）。
 
@@ -125,7 +137,7 @@ fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
 
 デバイス名は実行前に `/dev/disk/by-id/` で再確認する。手順は README にも記録する。
 
-### 5.3 公開準備
+### 6.3 公開準備
 
 残るのは CI のみである。`LICENSE`（Apache-2.0）、`README.md`、gitleaks の `checks` への組み込みは完了している。履歴全体の走査も実施済みで、16 コミット時点で検出なしである。
 
@@ -135,24 +147,24 @@ CI は未着手である。`.github/workflows/check.yml` で `nix flake check` �
 - 代替: dotfiles の `scripts/nix-pin.sh` と同様に、固定した installer を自前で取得して action 依存を増やさない
 - `actions/checkout` は dotfiles で既に固定済みの SHA（v4.2.2 = `11bd71901bbe5b1630ceea73d27597364c9af683`）を流用できる
 
-### 5.4 e14 の追加
+### 6.4 e14 の追加
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 5.5 Secure Boot と TPM2 自動解除（両ホスト）
+### 6.5 Secure Boot と TPM2 自動解除（両ホスト）
 
 1. `boot.initrd.systemd.enable = true;`
 2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
 3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
 4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
 
-### 5.6 ディスプレイ構成の恒久対策
+### 6.6 ディスプレイ構成の恒久対策
 
 上記「レイアウトが再起動で消える問題」を参照する。EIZO（`0x03e164ca`）を通常の
 DisplayPort で直結し、コネクタ名が安定することを確認する。あわせて DP-3 が
 3840x2160@60 を提供するかを確認する。
 
-### 5.7 将来検討
+### 6.7 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）で他ホストから作業可能にする。
 - sops-nix（age、ホスト鍵は ssh-to-age で導出）による秘密情報管理。必要になった時点で導入する。
