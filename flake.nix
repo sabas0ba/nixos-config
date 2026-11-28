@@ -7,22 +7,84 @@
     };
   };
 
-  outputs = { nixpkgs, home-manager, ... }:
-  let
-    mkHost = host: nixpkgs.lib.nixosSystem {
+  outputs =
+    {
+      self,
+      nixpkgs,
+      home-manager,
+      ...
+    }:
+    let
       system = "x86_64-linux";
-      modules = [
-        ./hosts/${host}
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "backup";
-          home-manager.users.user = import ./home/user.nix;
-        }
+      pkgs = nixpkgs.legacyPackages.${system};
+
+      # 開発シェルと checks で同じ集合を使い、ローカルと CI の差を作らない。
+      devTools = [
+        pkgs.nixfmt
+        pkgs.statix
+        pkgs.deadnix
       ];
+
+      # hardware-configuration.nix は nixos-generate-config の生成物であり、整形や
+      # 記法の修正を加えると再生成結果と比較できなくなるため検査対象から除外する。
+      generatedFile = "hardware-configuration.nix";
+
+      # nixfmt はディレクトリを再帰しないため、対象を列挙して渡す。
+      runNixfmt = root: args: ''
+        find ${root} -type d \( -name .git -o -name .direnv -o -name .work \) -prune \
+          -o -type f -name '${generatedFile}' -prune \
+          -o -type f -name '*.nix' -print0 | xargs -0 -r nixfmt ${args}
+      '';
+
+      mkCheck =
+        name: command:
+        pkgs.runCommand "check-${name}" { nativeBuildInputs = devTools; } ''
+          ${command}
+          touch $out
+        '';
+
+      mkHost =
+        host:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = [
+            ./hosts/${host}
+            home-manager.nixosModules.home-manager
+            {
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "backup";
+                users.user = import ./home/user.nix;
+              };
+            }
+          ];
+        };
+    in
+    {
+      nixosConfigurations.o25l = mkHost "o25l";
+
+      formatter.${system} = pkgs.writeShellApplication {
+        name = "fmt";
+        runtimeInputs = [
+          pkgs.nixfmt
+          pkgs.findutils
+        ];
+        text = ''
+          if [ "$#" -eq 0 ]; then
+            set -- .
+          fi
+          ${runNixfmt "\"$@\"" ""}
+        '';
+      };
+
+      devShells.${system}.default = pkgs.mkShell { packages = devTools; };
+
+      # nix flake check を唯一の検証入口とする。
+      checks.${system} = {
+        nixfmt = mkCheck "nixfmt" (runNixfmt self "--check");
+        statix = mkCheck "statix" "statix check --ignore ${generatedFile} ${self}";
+        deadnix = mkCheck "deadnix" "deadnix --fail --exclude '**/${generatedFile}' ${self}";
+      };
     };
-  in {
-    nixosConfigurations.o25l = mkHost "o25l";
-  };
 }
