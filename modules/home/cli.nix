@@ -87,6 +87,7 @@
     # 端末・リポジトリ・開発基盤
     byobu
     ghq
+    gitleaks
     gnumake
     nil
     shellcheck

@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 {
   imports = [
     ../modules/home/agents
@@ -35,9 +40,31 @@
     ];
   };
 
-  xdg.userDirs = {
-    enable = true;
-    createDirectories = true;
+  xdg = {
+    userDirs = {
+      enable = true;
+      createDirectories = true;
+    };
+
+    # 全リポジトリ共通の pre-commit hook。外部フック管理フレームワークに依存せず、
+    # 固定済み nixpkgs の gitleaks 単体でステージ済み差分の秘密情報混入を防ぐ。
+    configFile."git/hooks/pre-commit" = {
+      executable = true;
+      text = ''
+        #!${pkgs.bash}/bin/bash
+        set -euo pipefail
+
+        ${pkgs.gitleaks}/bin/gitleaks git --staged --no-banner --redact
+
+        git_common_dir=$(${pkgs.git}/bin/git rev-parse --git-common-dir 2>/dev/null || true)
+        if [ -n "$git_common_dir" ]; then
+          local_hook="$git_common_dir/hooks/pre-commit"
+          if [ -x "$local_hook" ] && [ "$(${pkgs.coreutils}/bin/realpath "$local_hook")" != "$(${pkgs.coreutils}/bin/realpath "$0")" ]; then
+            exec "$local_hook" "$@"
+          fi
+        fi
+      '';
+    };
   };
   programs = {
     git = {
@@ -47,6 +74,7 @@
           name = "sabas0ba";
           email = "sabas0ba@outlook.com";
         };
+        core.hooksPath = "${config.xdg.configHome}/git/hooks";
         init.defaultBranch = "main";
         pull.rebase = true;
         push.autoSetupRemote = true;

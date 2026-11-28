@@ -132,7 +132,7 @@ UEFI 更新や Secure Boot 鍵の変更で PCR 7 が変わると自動解除は�
 ## 方針
 
 - Flake input・GitHub Actions・外部配布物はすべて revision または digest で一意に固定し、ブランチ参照を用いない。
-- 秘密情報（パスワードハッシュ、Wi-Fi PSK、トークン、秘密鍵）をリポジトリに含めない。Nix 式への `builtins.readFile` 等による読み込みも行わない。
+- 秘密情報（パスワードハッシュ、Wi-Fi PSK、トークン、秘密鍵）をリポジトリに含めない。Nix 式への `builtins.readFile` 等による読み込みも行わない。全リポジトリ共通のグローバル `pre-commit` hook で `gitleaks git --staged` を実行する。
 - `hardware-configuration.nix` は `nixos-generate-config` の生成物と比較できるよう整形・静的解析の対象外とする。
 - 認証情報は平文ファイルを避け、OS keyring（Secret Service）に寄せる。
 
