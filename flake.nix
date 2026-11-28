@@ -1,8 +1,10 @@
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # ブランチ名による参照は flake.lock が無い環境で取得結果が変動するため使用しない。
+    # 更新は rev を明示して書き換え、flake.lock を同一のコミットに含める。
+    nixpkgs.url = "github:NixOS/nixpkgs/5b31ff946309736077f0c4ee23bb85d0a0a1c181"; # nixos-26.05
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/6480d7d8533b88c78cc6dcda395ab89cd546e450"; # release-26.05
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
