@@ -13,7 +13,7 @@
 
 | ホスト | 機種 | 状態 |
 |---|---|---|
-| o25l | HP OMEN 25L（RTX 2080） | NixOS 26.05 導入済み。flake 適用済み |
+| o25l | HP OMEN 25L（RTX 2070 SUPER） | NixOS 26.05 導入済み。flake 適用済み |
 | e14 | ThinkPad E14（Wi-Fi は省電力無効が必要） | NixOS インストール予定または導入済み、flake 未適用 |
 
 ### o25l のディスク
@@ -38,8 +38,8 @@ nixos-config/
 ├── modules/
 │   ├── nixos/
 │   │   ├── base.nix             # 全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、allowUnfree）
-│   │   ├── desktop/gnome.nix    # GDM + GNOME（差し替え可能な単位）
-│   │   └── nvidia.nix           # o25l 用。現在 import はコメントアウト
+│   │   ├── desktop/gnome.nix    # GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
+│   │   └── nvidia.nix           # o25l 用。o25l の imports で有効
 │   └── home/                    # 未使用（共通 home モジュール用）
 └── home/
     └── user.nix                 # home-manager（xdg.userDirs, git, google-chrome, claude-code）
@@ -60,18 +60,18 @@ nixos-config/
 - o25l に NixOS をインストール（LUKS2 パスフレーズ解除、btrfs、GNOME、LTS カーネル）。
 - flake 化して `nixos-rebuild switch --flake .#o25l` が通る状態。
 - GNOME（GDM）起動、Chrome・Claude Code を home-manager で導入。
+- デスクトップ設定の移植（旧 5.1）。`/etc/nixos/configuration.nix` から `services.xserver.xkb`、
+  `services.printing`、PipeWire（`services.pulseaudio.enable = false` 込み）、`security.rtkit` を
+  `desktop/gnome.nix` へ、`i18n.*` と `users.users.user.description` を `base.nix` へ移した。
+  `programs.firefox` は不要と判断し移植していない。
+- NVIDIA ドライバ（旧 5.3）。`gnome.nix` に混入していた NVIDIA 設定を `nvidia.nix` へ分離し、
+  o25l の imports で有効化した。世代 6 で `nvidia-smi` 確認済み（RTX 2070 SUPER, driver 595.112.07）。
 
 ## 5. 残作業（推奨順）
 
 各項目は branch を切って実施し、動作確認後にコミットする。
 
-### 5.1 デスクトップ設定の移し漏れ確認
-
-`gnome.nix` には GDM と GNOME の enable のみを移している。`/etc/nixos/configuration.nix` と比較し、
-`services.xserver.*`（xkb 含む）、PipeWire、`security.rtkit`、`services.printing`、`programs.firefox` 等の移し漏れを補う。
-オプション名は生成された設定の記法に合わせる。
-
-### 5.2 日本語入力
+### 5.1 日本語入力
 
 `modules/nixos/japanese.nix` を作成し、o25l の imports に追加する。
 
@@ -88,12 +88,7 @@ nixos-config/
 
 適用後、GNOME の設定で入力ソース「Japanese (Mozc)」を追加する（利用者が手動で行う）。
 
-### 5.3 NVIDIA ドライバ
-
-`hosts/o25l/default.nix` の `nvidia.nix` の import を有効化する。`hardware.nvidia.open = true`（Turing 対応）。
-適用は `boot` で行い再起動する。表示されない場合は systemd-boot で前世代を選択して戻す。確認は `nvidia-smi`。
-
-### 5.4 データ用ディスク（/scratch, /archive）
+### 5.2 データ用ディスク（/scratch, /archive）
 
 インストーラでは触れていない。以下を利用者の確認のうえで実施する（破壊的操作）。
 
@@ -124,26 +119,33 @@ fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
 
 デバイス名は実行前に `/dev/disk/by-id/` で再確認する。手順は README にも記録する。
 
-### 5.5 公開準備
+### 5.3 公開準備
 
 - `LICENSE` を追加する。
 - `git-hooks.nix` を flake input に追加し、pre-commit で gitleaks（staged）と nixfmt を実行する。
 - `.github/workflows/check.yml` で `nix flake check` と gitleaks（履歴全体）を実行する。action は commit SHA で固定する。
 - 公開前に履歴全体をスキャンする。
 
-### 5.6 e14 の追加
+### 5.4 e14 の追加
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。
 e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 5.7 Secure Boot と TPM2 自動解除（両ホスト）
+### 5.5 Secure Boot と TPM2 自動解除（両ホスト）
 
 1. `boot.initrd.systemd.enable = true;`
 2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
 3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
 4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
 
-### 5.8 将来検討
+### 5.6 home-manager の非推奨オプション
+
+`nix flake check` で以下の警告が出ている。`home/user.nix` を新記法へ移す。
+
+- `programs.git.userName` → `programs.git.settings.user.name`
+- `programs.git.userEmail` → `programs.git.settings.user.email`
+
+### 5.7 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）で他ホストから作業可能にする。
 - sops-nix（age、ホスト鍵は ssh-to-age で導出）による秘密情報管理。必要になった時点で導入する。
@@ -155,6 +157,10 @@ e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成された�
 - `flake.nix` はリポジトリ直下に置く（一度 `home/` に誤配置して評価に失敗した）。
 - GUI セッション中の `nixos-rebuild switch` は GDM を再起動し、セッションごと処理が中断されることがある。
   デスクトップ関連の変更は `nixos-rebuild boot` ＋ 再起動、または TTY から `switch` を実行する。
+- `nixos-rebuild build` は**適用しない**。世代を作らず `./result` の symlink を作るだけである。
+  `boot` は世代を作り次回起動から適用、`switch` は即時適用。適用したつもりで `build` を実行すると、
+  再起動しても旧世代のままになる。適用の確認は `nixos-rebuild list-generations` の先頭世代と、
+  `readlink -f /run/current-system` が新しいストアパスを指しているかで行う。
 - ホスト名変更後に Chrome が起動しない場合は `~/.config/google-chrome/Singleton*` を削除する。
 - home-manager は既存ファイルを上書きしない。`backupFileExtension` で `.backup` に退避される。
 - `/etc/nixos/` はインストーラ生成物の参照用であり、編集しない。

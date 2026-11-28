@@ -1,11 +1,20 @@
-{ config, ... }: {
-  services.xserver.videoDrivers = [ "nvidia" ];
+{ ... }: {
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
-  hardware.graphics.enable = true;
-  hardware.nvidia = {
-    open = true;                 # RTX 2080 (Turing) は対応している
-    modesetting.enable = true;
-    package = config.boot.kernelPackages.nvidiaPackages.stable;
+
+  services.xserver.xkb = {
+    layout = "us";
+    variant = "";
+  };
+
+  services.printing.enable = true;
+
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
   };
 }
