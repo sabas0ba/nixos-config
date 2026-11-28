@@ -1,0 +1,89 @@
+# AGENTS.md
+
+本リポジトリで作業する coding agent 向けの指示。Claude Code を含むすべての agent に適用する。
+
+共通の開発規約は [sabas0ba/dotfiles](https://github.com/sabas0ba/dotfiles) の `AGENTS.md` および原本である `docs/development.md` に従う。利用者共通規約の管理元は同リポジトリの `home/.codex/AGENTS.md` である。競合時は利用者の明示的な指示、本ファイル、dotfiles のリポジトリ固有規約、利用者共通規約の順に優先する。
+
+リポジトリの現在の状況と残作業は [docs/HANDOVER.md](docs/HANDOVER.md) にある。恒久的な規約は本ファイル、状況依存の情報は HANDOVER という分担とする。
+
+## 目的
+
+複数ホスト（o25l, e14）の環境を NixOS（flakes + home-manager）で宣言的に管理する。環境の汚染を防ぎ、買い替えや再インストール時の再構築を容易にする。
+
+リポジトリは公開する前提で扱う。現時点では private だが、漏洩しても問題ない内容のみを置く。
+
+## 構成
+
+```
+flake.nix                        入力（rev 固定）と nixosConfigurations の定義
+flake.lock                       入力の解決結果
+hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
+hosts/<host>/hardware-configuration.nix
+modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、allowUnfree）
+modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
+modules/nixos/nvidia.nix         NVIDIA ドライバ。必要なホストの imports でのみ有効にする
+modules/home/                    共通 home モジュール（未使用）
+home/user.nix                    home-manager の構成
+docs/HANDOVER.md                 現在の状況と残作業
+.work/                           作業用の一時ファイル置き場（git ignore 対象）
+```
+
+## 設計方針
+
+ホストファイルは「どのモジュールを imports するか」を選ぶだけにする。ホスト固有の設定を共通モジュールへ書かない。
+
+共通設定は `lib.mkDefault` で書き、ホスト側で上書きできるようにする。
+
+非 NixOS 環境向けに `homeConfigurations` を将来追加できる構成を保つ。
+
+## 作業規約
+
+応答と文書は日本語、技術文書調とする。
+
+branch を切って作業し、Conventional Commits でコミットする。1 コミット 1 目的とし、環境の更新と構成の変更を混在させない。
+
+`sudo` を伴うコマンド、ディスクの初期化、`nixos-rebuild` の実行前には利用者の確認を取る。
+
+依存（flake input、GitHub Actions）は revision または digest で一意に固定する。ブランチ名による参照は使用しない。外部スクリプトの実行や、パッケージ・依存の追加は事前に確認する。
+
+書き捨てスクリプトや可読性に欠ける長いワンライナーを用いない。手順は文書に明文化する。
+
+一時ファイルは `/tmp` 等のリポジトリ外部ではなく `.work/` に置く。
+
+## 検証
+
+構成を変更したら評価を確認する。
+
+```bash
+nix flake check
+```
+
+適用する場合は、デスクトップ関連の変更では `nixos-rebuild boot` と再起動を使う。確認は `nixos-rebuild list-generations` の先頭世代と、`readlink -f /run/current-system` が新しいストアパスを指していることで行う。
+
+## 既知の注意点
+
+flake は git が追跡しているファイルしか読まない。新規ファイルは必ず `git add` してから評価する。
+
+`flake.nix` はリポジトリ直下に置く（一度 `home/` に誤配置して評価に失敗した）。
+
+`nixos-rebuild build` は適用しない。世代を作らず `./result` の symlink を作るだけである。`boot` は世代を作り次回起動から適用し、`switch` は即時適用する。適用したつもりで `build` を実行すると、再起動しても旧世代のままになる。
+
+GUI セッション中の `nixos-rebuild switch` は GDM を再起動し、セッションごと処理が中断されることがある。デスクトップ関連の変更は `nixos-rebuild boot` と再起動、または TTY から `switch` を実行する。
+
+`sudo nixos-rebuild` がリポジトリ内に root 所有のファイル（`flake.lock` 等）を残すことがある。`nix flake lock` が `Permission denied` で失敗する場合は所有権を確認する。
+
+ホスト名変更後に Chrome が起動しない場合は `~/.config/google-chrome/Singleton*` を削除する。
+
+home-manager は既存ファイルを上書きしない。`backupFileExtension` により `.backup` へ退避される。
+
+`/etc/nixos/` はインストーラ生成物の参照用であり、編集しない。
+
+## 秘密情報の扱い
+
+パスワードハッシュ、Wi-Fi PSK、トークン、秘密鍵をリポジトリに書かない。
+
+秘密情報を Nix 式へ読み込まない（`builtins.readFile` 等は Nix store に平文で残る）。
+
+ディスク UUID 等は秘密ではないが、可能な限りラベル指定とする。
+
+git の identity は dotfiles の `nix/home.nix` に合わせ、`sabas0ba` / `sabas0ba@outlook.com` を使う。公開リポジトリの履歴に残ることは許容する。
