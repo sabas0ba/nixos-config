@@ -40,6 +40,9 @@
     codex
     antigravity
 
+    # Antigravity CLI（agy）。nixpkgs には無いため自前の derivation を使う。
+    (callPackage ../pkgs/antigravity-cli.nix { })
+
     # GitHub の操作。認証情報はリポジトリに置かず、各ホストで gh auth login
     # または SSH 鍵により保持する。
     gh
