@@ -13,11 +13,13 @@
 
 ### o25l のディスク
 
-| デバイス | 状態 | 用途 |
+| 機種 | 状態 | 用途 |
 |---|---|---|
-| nvme0n1（KIOXIA EXCERIA PLUS G2, 2TB） | ESP 1GiB（`/boot`, label `boot`）＋ LUKS2（label `nixos`）内 btrfs（`/`） | OS |
-| nvme1n1（KIOXIA EXCERIA G2, 2TB） | 未設定（旧 Windows の NTFS が残存） | `/scratch` 予定 |
-| sda（TOSHIBA DT01ACA200, 2TB HDD） | 未設定（旧 NTFS が残存） | `/archive` 予定 |
+| KIOXIA EXCERIA PLUS G2（2TB NVMe） | ESP 1GiB（`/boot`, label `boot`）＋ LUKS2 内 btrfs（`/`, label `nixos`） | OS |
+| KIOXIA EXCERIA G2（2TB NVMe） | LUKS2（label `scratch-luks`）＋ btrfs（label `scratch`）。`hosts/o25l/default.nix` 設定済み | `/scratch` |
+| TOSHIBA DT01ACA200（2TB HDD） | LUKS2（label `archive-luks`）＋ btrfs（label `archive`）。`hosts/o25l/default.nix` 設定済み | `/archive` |
+
+※ NVMe のデバイス番号（`nvme0n1` / `nvme1n1`）は起動ごとに入れ替わることがあるため、操作時は `/dev/disk/by-id/` または `/dev/disk/by-label/` を使う。
 
 ## 2. 構成に関する補足
 
@@ -48,6 +50,7 @@
 - Antigravity CLI（`agy`）を `pkgs/antigravity-cli.nix` として digest 固定で追加した。`agy --version` が 1.5.19 を返すことを確認した。
 - `gh` を `programs.gh` による宣言的管理へ移行し、短命トークン（`expiring_credentials`）・SSH プロトコル・テレメトリ無効化・更新通知無効化を設定した。
 - Coding Agent の利用者共通規約（`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md`、`~/.gemini/AGENTS.md`）、`~/.claude/settings.json`、および telemetry 無効化（`modules/common/telemetry.nix`、`/etc/codex/config.toml`）を `dotfiles` 非依存で本リポジトリ内（`modules/home/agents/` 等）へ整備した。
+- o25l のデータ用ディスク（`/scratch`, `/archive`）を LUKS2 + btrfs（ラベル `scratch-luks` / `archive-luks`）で初期化し、`hosts/o25l/default.nix` と `README.md` へ反映した（システム適用・マウント確認は次回 `nixos-rebuild` 時）。
 
 ## 4. デスクトップアプリの入手性
 
@@ -132,38 +135,7 @@ EIZO EV2785（serial `0x03e164ca`）の DRM コネクタ名が boot ごとに変
 
 各項目は branch を切って実施し、動作確認後にコミットする。
 
-### 6.1 データ用ディスク（/scratch, /archive）
-
-インストーラでは触れていない。以下を利用者の確認のうえで実施する（破壊的操作）。
-
-```sh
-sudo wipefs -a /dev/nvme1n1
-sudo cryptsetup luksFormat --label scratch-luks /dev/nvme1n1
-sudo cryptsetup open /dev/nvme1n1 scratch
-sudo mkfs.btrfs -L scratch /dev/mapper/scratch
-
-sudo wipefs -a /dev/sda
-sudo cryptsetup luksFormat --label archive-luks /dev/sda
-sudo cryptsetup open /dev/sda archive
-sudo mkfs.btrfs -L archive /dev/mapper/archive
-```
-
-`hosts/o25l/default.nix` に追加:
-
-```nix
-environment.etc.crypttab.text = ''
-  scratch LABEL=scratch-luks none tpm2-device=auto,nofail
-  archive LABEL=archive-luks none tpm2-device=auto,nofail
-'';
-fileSystems."/scratch" = { device = "/dev/mapper/scratch"; fsType = "btrfs";
-  options = [ "compress=zstd" "noatime" "nofail" ]; };
-fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
-  options = [ "compress=zstd" "noatime" "nofail" ]; };
-```
-
-デバイス名は実行前に `/dev/disk/by-id/` で再確認する。手順は README にも記録する。
-
-### 6.2 公開準備
+### 6.1 公開準備
 
 残るのは CI のみである。`LICENSE`（Apache-2.0）、`README.md`、gitleaks の `checks` への組み込みは完了している。履歴全体の走査も実施済みで、16 コミット時点で検出なしである。
 
@@ -173,24 +145,24 @@ CI は未着手である。`.github/workflows/check.yml` で `nix flake check` �
 - 代替: dotfiles の `scripts/nix-pin.sh` と同様に、固定した installer を自前で取得して action 依存を増やさない
 - `actions/checkout` は dotfiles で既に固定済みの SHA（v4.2.2 = `11bd71901bbe5b1630ceea73d27597364c9af683`）を流用できる
 
-### 6.3 e14 の追加
+### 6.2 e14 の追加
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 6.4 Secure Boot と TPM2 自動解除（両ホスト）
+### 6.3 Secure Boot と TPM2 自動解除（両ホスト）
 
 1. `boot.initrd.systemd.enable = true;`
 2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
 3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
 4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
 
-### 6.5 ディスプレイ構成の恒久対策
+### 6.4 ディスプレイ構成の恒久対策
 
 上記「レイアウトが再起動で消える問題」を参照する。EIZO（`0x03e164ca`）を通常の
 DisplayPort で直結し、コネクタ名が安定することを確認する。あわせて DP-3 が
 3840x2160@60 を提供するかを確認する。
 
-### 6.6 将来検討
+### 6.5 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）で他ホストから作業可能にする。
 - sops-nix（age、ホスト鍵は ssh-to-age で導出）による秘密情報管理。必要になった時点で導入する。

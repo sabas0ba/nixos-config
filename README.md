@@ -59,6 +59,27 @@ nixos-rebuild list-generations   # 先頭世代が新しいこと
 readlink -f /run/current-system  # 新しいストアパスを指していること
 ```
 
+### データ用ディスクの初期化（o25l）
+
+`/scratch` および `/archive` は LUKS2 + btrfs で構成し、`crypttab` ではラベル（`scratch-luks` / `archive-luks`）で参照する。起動ごとに `nvme0n1` / `nvme1n1` の割り当てが入れ替わり得るため、初期化時は必ず `lsblk` と `/dev/disk/by-id/` で対象機種を確認してから指定する。
+
+```bash
+lsblk -o NAME,SIZE,FSTYPE,LABEL,MODEL,MOUNTPOINTS
+ls -l /dev/disk/by-id/
+```
+
+対象ディスクごとに以下を 1 コマンドずつ実行する（破壊的操作）。
+
+```bash
+sudo wipefs -a /dev/disk/by-id/<対象ディスク>
+sudo cryptsetup luksFormat --label <luks-label> /dev/disk/by-id/<対象ディスク>
+sudo cryptsetup open /dev/disk/by-id/<対象ディスク> <name>
+sudo mkfs.btrfs -L <fs-label> /dev/mapper/<name>
+sudo cryptsetup close <name>
+```
+
+初回マウント後、一般利用者から書き込む場合は `sudo chown user:users /scratch /archive` で所有権を設定する。
+
 ## 方針
 
 依存（flake input、GitHub Actions）は revision または digest で一意に固定する。ブランチ名による参照は使用しない。
