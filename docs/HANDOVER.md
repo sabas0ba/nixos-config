@@ -52,6 +52,9 @@
 - Coding Agent の利用者共通規約（`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md`、`~/.gemini/AGENTS.md`）、`~/.claude/settings.json`、および telemetry 無効化（`modules/common/telemetry.nix`、`/etc/codex/config.toml`）を `dotfiles` 非依存で本リポジトリ内（`modules/home/agents/` 等）へ整備した。
 - o25l のデータ用ディスク（`/scratch`, `/archive`）を LUKS2 + btrfs（ラベル `scratch-luks` / `archive-luks`）で初期化し、`hosts/o25l/default.nix` と `README.md` へ反映した（システム適用・マウント確認は次回 `nixos-rebuild` 時）。
 - 公開準備の CI として `.github/workflows/check.yml` を追加した（`actions/checkout` v4.2.2 の SHA 固定、公式 Nix 2.35.3 tarball の SHA256 固定自前導入、`nix flake check` と `gitleaks git` による履歴全体走査）。
+- Mozc のスペース・数値入力を半角固定する宣言的設定（`modules/home/mozc/`）を追加した。
+- `vim`・`tmux`・`bash` 統合・基本 CLI ツール（`ripgrep`, `fd`, `jq`, `tree`, `fzf`, `bat`, `direnv`, `nix-direnv`, `zellij`, `byobu`, `curl`, `unzip`, `zip`, `lazygit`, `ghq`）およびシリアルコンソール関連（`tio`, `picocom`, `minicom`、`dialout` グループ）を追加した。
+- 仮想化・コンテナ環境モジュール（`modules/nixos/virtualisation.nix`: Docker・Podman・QEMU/KVM・libvirtd・virt-manager・swtpm・Spice USB パススルー）を追加し、o25l で有効化した。
 
 ## 4. デスクトップアプリの入手性
 

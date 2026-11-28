@@ -22,7 +22,10 @@ modules/nixos/base.nix           全ホスト共通
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ
+modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
+modules/home/cli.nix             bash・vim・tmux・CLI ツール・シリアルコンソール関連
+modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
 home/user.nix                    home-manager の構成
 ```
 
