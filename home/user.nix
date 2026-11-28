@@ -1,6 +1,9 @@
 { pkgs, ... }: {
   home.stateVersion = "26.05";
-  xdg.userDirs = { enable = true; createDirectories = true; };
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+  };
   programs.git = {
     enable = true;
     userName = "sabas0ba";
