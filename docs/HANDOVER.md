@@ -45,16 +45,40 @@
 - gitleaks を `checks` に追加した。履歴全体の走査も実施済み（16 コミット、検出なし）。
 - 日本語入力の入力ソース（`xkb us` と `ibus mozc-jp`）を home-manager の dconf で宣言した。GNOME の GUI 操作は不要になった。
 - GitHub 操作のため `gh` と `openssh` を追加した。鍵の生成と認証は利用者が各ホストで実施する。
+- Antigravity CLI（`agy`）を `pkgs/antigravity-cli.nix` として digest 固定で追加した。`agy --version` が 1.5.19 を返すことを確認した。
 
 ## 4. デスクトップアプリの入手性
 
 | 対象 | 状態 |
 |---|---|
-| antigravity CLI | 導入済み。`antigravity` が CLI 本体であり、`--diff` / `--merge` / `--goto` 等の VSCode 系オプションを持つ。別の agent CLI バイナリは同パッケージに含まれない |
+| Antigravity CLI (`agy`) | 導入済み。IDE とは別プロダクトであり、nixpkgs には無い。`pkgs/antigravity-cli.nix` で digest 固定して取得する（下記「Antigravity CLI の更新」を参照） |
+| antigravity（IDE） | 導入済み。nixpkgs 1.23.2。`antigravity` コマンドは IDE の CLI で、`--diff` / `--merge` / `--goto` 等の VSCode 系オプションを持つ。`agy` は含まれない |
 | Claude desktop app | **Linux 版が存在しない。** nixpkgs にも無い（`claude-code` 等の CLI 系のみ）。非公式の再パッケージ（Windows 版を展開する community flake）は存在するが、「可能な限り公式 component を選ぶ」規約に反するため採用しない |
 | ChatGPT desktop app | **Linux 版が存在しない。** nixpkgs の `chatgpt` は `platforms = [ x86_64-darwin aarch64-darwin ]` で、取得元も OpenAI 配布の `.dmg` である。本ホストには導入できない |
 
 Claude と ChatGPT を GUI で使う場合、現時点の選択肢は Chrome 等のブラウザである。`xdg.desktopEntries` で Chrome の `--app=` を使った起動項目を宣言すれば、単独ウィンドウのアプリとして扱える。採否は未決である。
+
+### Antigravity CLI の更新
+
+公式の導入手順は `curl -fsSL https://antigravity.google/cli/install.sh | bash` であり、外部スクリプトの実行と `~/.local/bin` への配置を伴うため採用していない。同じ artifact を URL と digest で固定している。
+
+版と digest は公式の auto-updater manifest から取る。
+
+```bash
+curl -s https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json
+```
+
+manifest の `version`、`url`、`sha512` を `pkgs/antigravity-cli.nix` に反映する。`sha512` は次のコマンドで SRI 形式へ変換する。
+
+```bash
+nix hash convert --hash-algo sha512 --to sri <manifest の sha512>
+```
+
+URL に含まれるビルド番号（`1.5.19-4821414830800896` の後半）は version から導出できないため、manifest の `url` をそのまま確認して書き換える。
+
+本 CLI は実行中に背景で自己更新する設計だが、Nix store は読み取り専用のため自己更新は失敗する。版の更新は上記の手順で行う。
+
+tarball 内のバイナリ名は `antigravity` であり nixpkgs の IDE と衝突するため、公式インストーラと同じ `agy` として配置している。
 
 ## 5. ディスプレイ構成（o25l）
 
