@@ -45,14 +45,20 @@ docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導�
 nix flake check
 nix fmt
 
-# 適用（デスクトップや起動周りの変更は boot と再起動を使う）
-sudo nixos-rebuild boot --flake .#o25l
+# 適用（通常は switch、起動周りやデスクトップ変更時は boot + 再起動）
 sudo nixos-rebuild switch --flake .#o25l
+sudo nixos-rebuild boot --flake .#o25l
 
 # 適用確認
 nixos-rebuild list-generations | head -n 5
 readlink -f /run/current-system
 ```
+
+`switch` と `boot` の使い分けは以下の通りである。
+
+- `switch`: パッケージ、Home Manager 設定、一般サービス・timer、`nix.settings` の変更（即時反映）。
+- `switch` + 再ログイン: `extraGroups` やセッション環境変数の変更（既存セッションへ反映させるため）。
+- `boot` + 再起動: カーネル、initrd、Lanzaboote / Secure Boot、NVIDIA ドライバ、LUKS / マウント、GDM / GNOME の変更（実行中カーネルの切替や GUI セッション中断の回避）。
 
 ## 方針
 
