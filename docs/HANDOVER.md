@@ -37,29 +37,46 @@
 - `AGENTS.md` と `CLAUDE.md` を追加し、恒久的な規約を本書から移管した。`.gitignore` に `.work/` 等を追加した。
 - devShell と `checks` を追加し、`nix flake check` で `nixfmt`・`statix`・`deadnix` を実行するようにした。全ファイルへ `nixfmt` を適用し、`statix` の指摘を解消した。
 - flake input をブランチ参照からリビジョン固定へ変更した。
+- 日本語入力（`modules/nixos/japanese.nix`、ibus + mozc、CJK フォント）を追加した。
+- VSCode と coding agent（codex、antigravity）を `home/user.nix` に追加した。
+- `programs.git` を `settings.user.*` へ移し、`nix flake check` の非推奨警告を解消した。
+- ディスプレイ配置とメインディスプレイを設定した（下記「ディスプレイ構成」を参照）。
 
-## 4. 残作業（推奨順）
+## 4. ディスプレイ構成（o25l）
+
+モニタ 3 台。論理サイズは 3 台とも 2560x1440 である。
+
+| コネクタ | 機種 | serial | モード | 位置 | scale |
+|---|---|---|---|---|---|
+| DP-2 | ASUS VG27A | L3LMQS055436 | 2560x1440@59.951 | (0, 960) | 1 |
+| DP-3 | EIZO EV2785 | 0x0337461f | 3840x2160@29.981 | (2560, 0) | 1.5 |
+| 不定 | EIZO EV2785 | 0x03e164ca | 3840x2160@60 | (2560, 1440) primary | 1.5 |
+
+設定は NixOS ではなく GNOME が `~/.config/monitors.xml` に保持する。宣言的管理の
+対象外であり、home-manager へ移すかは未検討である。
+
+### レイアウトが再起動で消える問題
+
+EIZO EV2785（serial `0x03e164ca`）の DRM コネクタ名が boot ごとに変わる。
+`DP-4` と `None-2`（sysfs 上は `Unknown-2`）の両方が観測されている。GNOME は
+コネクタ名を含む `monitorspec` で設定を照合するため、名前が変わると一致せず
+既定配置（横一列）に戻り、新しい `<configuration>` ブロックを追記する。
+`monitors.xml` に同一構成のブロックが複数溜まるのがその証跡である。
+
+暫定対応として、既知のコネクタ名（`None-2` / `DP-4` / `Unknown-2`）ごとに同一の
+配置を定義したブロックを `monitors.xml` に置いた。ただし Mutter が設定を保存する
+たびに未使用のブロックは削除されるため、再発した場合は再度追記する必要がある。
+
+`Unknown-*` という名前は、当該モニタが USB-C / DP-alt または MST 経由で接続されて
+いることを示す。恒久対策には通常の DisplayPort での直結が必要であり、ハードウェア
+側の変更となる。あわせて DP-3 が現在 3840x2160@60 を提供せず 30Hz に留まる点も、
+帯域の共有が原因である可能性が高い。
+
+## 5. 残作業（推奨順）
 
 各項目は branch を切って実施し、動作確認後にコミットする。
 
-### 4.1 日本語入力
-
-`modules/nixos/japanese.nix` を作成し、o25l の imports に追加する。
-
-```nix
-{ pkgs, ... }: {
-  i18n.inputMethod = {
-    enable = true;
-    type = "ibus";
-    ibus.engines = with pkgs.ibus-engines; [ mozc ];
-  };
-  fonts.packages = with pkgs; [ noto-fonts-cjk-sans noto-fonts-cjk-serif ];
-}
-```
-
-適用後、GNOME の設定で入力ソース「Japanese (Mozc)」を追加する（利用者が手動で行う）。
-
-### 4.2 データ用ディスク（/scratch, /archive）
+### 5.1 データ用ディスク（/scratch, /archive）
 
 インストーラでは触れていない。以下を利用者の確認のうえで実施する（破壊的操作）。
 
@@ -90,7 +107,7 @@ fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
 
 デバイス名は実行前に `/dev/disk/by-id/` で再確認する。手順は README にも記録する。
 
-### 4.3 公開準備
+### 5.2 公開準備
 
 - `LICENSE` を追加する。
 - `.github/workflows/check.yml` で `nix flake check` と gitleaks（履歴全体）を実行する。action は commit SHA で固定する。
@@ -98,25 +115,24 @@ fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
 - 公開前に履歴全体をスキャンする。
 - `README.md` を追加する。現在リポジトリの説明は `AGENTS.md` と本書にしかない。
 
-### 4.4 e14 の追加
+### 5.3 e14 の追加
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 4.5 Secure Boot と TPM2 自動解除（両ホスト）
+### 5.4 Secure Boot と TPM2 自動解除（両ホスト）
 
 1. `boot.initrd.systemd.enable = true;`
 2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
 3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
 4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
 
-### 4.6 home-manager の非推奨オプション
+### 5.5 ディスプレイ構成の恒久対策
 
-`nix flake check` で以下の警告が出ている。`home/user.nix` を新記法へ移す。
+上記「レイアウトが再起動で消える問題」を参照する。EIZO（`0x03e164ca`）を通常の
+DisplayPort で直結し、コネクタ名が安定することを確認する。あわせて DP-3 が
+3840x2160@60 を提供するかを確認する。
 
-- `programs.git.userName` → `programs.git.settings.user.name`
-- `programs.git.userEmail` → `programs.git.settings.user.email`
-
-### 4.7 将来検討
+### 5.6 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）で他ホストから作業可能にする。
 - sops-nix（age、ホスト鍵は ssh-to-age で導出）による秘密情報管理。必要になった時点で導入する。
