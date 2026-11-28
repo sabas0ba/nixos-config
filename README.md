@@ -64,7 +64,6 @@ readlink -f /run/current-system
 ## 文書
 
 - [docs/setup.md](docs/setup.md) — ディスク初期化・Secure Boot / TPM2 の導入および復旧手順
-- [docs/HANDOVER.md](docs/HANDOVER.md) — 残作業とホスト固有メモ
 - [AGENTS.md](AGENTS.md) — coding agent 向けの作業規約
 
 ## ライセンス
