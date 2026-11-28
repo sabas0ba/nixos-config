@@ -1,0 +1,75 @@
+# nixos-config
+
+複数ホストの環境を NixOS（flakes + home-manager）で宣言的に管理する構成である。環境の汚染を防ぎ、買い替えや再インストール時の再構築を容易にすることを目的とする。
+
+共通の開発環境（Nix 開発シェル、コンテナ、WSL）は [sabas0ba/dotfiles](https://github.com/sabas0ba/dotfiles) が管理する。本リポジトリは NixOS ホストの system 構成を担当する。
+
+## ホスト
+
+| ホスト | 機種 | 状態 |
+|---|---|---|
+| o25l | HP OMEN 25L（RTX 2070 SUPER） | 導入済み |
+| e14 | ThinkPad E14 | 未対応 |
+
+## 構成
+
+```
+flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks
+hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
+modules/nixos/base.nix           全ホスト共通
+modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire
+modules/nixos/japanese.nix       ibus + mozc、CJK フォント
+modules/nixos/nvidia.nix         NVIDIA ドライバ
+home/user.nix                    home-manager の構成
+```
+
+ホストファイルは「どのモジュールを imports するか」を選ぶだけにし、ホスト固有の設定を共通モジュールへ書かない。共通設定は `lib.mkDefault` で書き、ホスト側で上書きできるようにする。
+
+## 使い方
+
+flake は git が追跡しているファイルしか読まない。新規ファイルは `git add` してから評価する。
+
+### 検証
+
+`nix flake check` を唯一の検証入口とする。構成の評価に加え、`nixfmt`（RFC 166）による整形、`statix`、`deadnix` を実行する。
+
+```bash
+nix flake check
+nix fmt           # 整形を適用する
+nix develop       # 各ツールを個別に実行する場合
+```
+
+### 適用
+
+```bash
+sudo nixos-rebuild boot --flake .#o25l   # 世代を作り、次回起動から適用する
+sudo nixos-rebuild switch --flake .#o25l # 即時適用する
+```
+
+`nixos-rebuild build` は適用しない。世代を作らず `./result` の symlink を作るだけである。
+
+デスクトップ関連の変更では `boot` と再起動を使う。GUI セッション中の `switch` は GDM を再起動し、セッションごと処理が中断されることがある。
+
+適用の確認は次の 2 点で行う。
+
+```bash
+nixos-rebuild list-generations   # 先頭世代が新しいこと
+readlink -f /run/current-system  # 新しいストアパスを指していること
+```
+
+## 方針
+
+依存（flake input、GitHub Actions）は revision または digest で一意に固定する。ブランチ名による参照は使用しない。
+
+パスワードハッシュ、Wi-Fi PSK、トークン、秘密鍵をリポジトリに書かない。秘密情報を Nix 式へ読み込まない（`builtins.readFile` 等は Nix store に平文で残る）。
+
+`hardware-configuration.nix` は `nixos-generate-config` の生成物であり、再生成結果と比較できる状態を保つため整形と静的解析の対象外とする。
+
+## 文書
+
+- [AGENTS.md](AGENTS.md) — coding agent 向けの指示と恒久的な規約
+- [docs/HANDOVER.md](docs/HANDOVER.md) — 現在の状況と残作業
+
+## ライセンス
+
+[Apache License 2.0](LICENSE)
