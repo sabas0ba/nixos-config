@@ -15,7 +15,7 @@
 ## 構成
 
 ```
-flake.nix                        入力（rev 固定）と nixosConfigurations の定義
+flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks の定義
 flake.lock                       入力の解決結果
 hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
 hosts/<host>/hardware-configuration.nix
@@ -52,11 +52,19 @@ branch を切って作業し、Conventional Commits でコミットする。1 �
 
 ## 検証
 
-構成を変更したら評価を確認する。
+`nix flake check` を唯一の検証入口とする。構成の評価に加え、`nixfmt`（RFC 166）による整形、`statix`、`deadnix` を実行する。コミット前に実行し、指摘を残さない。検査を通すために検査自体を削除しない。
 
 ```bash
 nix flake check
+nix fmt           # 整形を適用する
+nix develop       # 各ツールを個別に実行する場合
 ```
+
+ツールは固定済みの nixpkgs から取る。開発シェルの外部へツールを導入しない。
+
+`hardware-configuration.nix` は `nixos-generate-config` の生成物であり、再生成結果と比較できる状態を保つため整形と静的解析の対象外とする。編集せず、変更は他のモジュールで行う。
+
+意味を変えない変更（整形、属性セットの入れ子化）では、`nix build --no-link --print-out-paths '.#nixosConfigurations.<host>.config.system.build.toplevel'` が変更前と同じストアパスを返すことで無変更を確認できる。
 
 適用する場合は、デスクトップ関連の変更では `nixos-rebuild boot` と再起動を使う。確認は `nixos-rebuild list-generations` の先頭世代と、`readlink -f /run/current-system` が新しいストアパスを指していることで行う。
 
