@@ -91,22 +91,23 @@ sudo cryptsetup close <name>
 
 #### 初回導入手順
 
-1. Secure Boot 鍵を生成する（`nixos-rebuild boot` の前に `/var/lib/sbctl` を用意する）。
+1. Secure Boot 鍵を生成する（`nixos-rebuild boot` の前に `/var/lib/sbctl` を用意する）。初回はシステム PATH に `sbctl` が未導入のため、flake 内の固定済みパッケージを直接呼び出す。
    ```bash
-   sudo nix run nixpkgs#sbctl -- create-keys
+   sudo nix run '.#nixosConfigurations.<host>.pkgs.sbctl' -- create-keys
    ```
    ※ すでに `sbctl` が導入済みであれば `sudo sbctl create-keys` でよい。
-2. 構成を反映し、署名済み UKI が生成されたことを確認する（この時点では Secure Boot は無効のまま再起動して起動を確認する）。
+2. 構成を反映し、署名済み UKI が生成されたことを確認する（この時点では Secure Boot は無効のまま再起動して `systemd` initrd + Lanzaboote UKI での起動を確認する）。
    ```bash
    sudo nixos-rebuild boot --flake .#<host>
-   sudo sbctl verify
+   sudo nix run '.#nixosConfigurations.<host>.pkgs.sbctl' -- verify
    ```
-3. UEFI 設定画面（`systemctl reboot --firmware-setup`）で Secure Boot を **Setup Mode**（キー消去 / Reset to Setup Mode）に切り替えて起動し、鍵を登録する。GPU 等の Option ROM 署名を維持するため `--microsoft` を必ず付ける。
+   ※ `/boot/EFI/nixos/` 配下に旧 `systemd-boot` が残した未署名カーネルが出ることがあるが、Lanzaboote は `/boot/EFI/Linux/` 配下の署名済み UKI を起動するため問題ない。
+3. UEFI 設定画面（`systemctl reboot --firmware-setup`）で Secure Boot を **Setup Mode**（キー消去 / Clear Secure Boot Keys）にし、Secure Boot は無効のまま NixOS を起動して鍵を登録する。GPU 等の Option ROM やマザーボード内蔵証明書を維持するため `--microsoft --firmware-builtin` を指定する（`--firmware-builtin` 非対応の機種では `--microsoft` のみ）。
    ```bash
    sudo sbctl status
-   sudo sbctl enroll-keys --microsoft
+   sudo sbctl enroll-keys --microsoft --firmware-builtin
    ```
-4. 再起動して UEFI で Secure Boot を **Enabled** にし、起動後に `bootctl status` で `Secure Boot: enabled (user)` を確認する。
+4. AMI UEFI 等では OS 上で鍵登録しても再起動するまで `Setup Mode` の表示が更新されないことがある。一度 Secure Boot 無効のまま通常再起動し、`sudo sbctl status` で `Setup Mode: Disabled`（User Mode 定着）を確認する。その後 UEFI 画面へ入り、鍵のリセット等には触れず Secure Boot のみを **Enabled**（モード選択があれば **Custom**）にして再起動し、`bootctl status` で `Secure Boot: enabled (user)` を確認する。
 5. Secure Boot 有効化後（PCR 7 確定後）に、各 LUKS デバイスへリカバリキーと TPM2 を登録する。既存のパスフレーズスロットは残す。
    ```bash
    # リカバリキーを作成し、安全なオフライン保管先へ控える

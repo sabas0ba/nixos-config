@@ -50,11 +50,13 @@
 - Antigravity CLI（`agy`）を `pkgs/antigravity-cli.nix` として digest 固定で追加した。`agy --version` が 1.5.19 を返すことを確認した。
 - `gh` を `programs.gh` による宣言的管理へ移行し、短命トークン（`expiring_credentials`）・SSH プロトコル・テレメトリ無効化・更新通知無効化を設定した。
 - Coding Agent の利用者共通規約（`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md`、`~/.gemini/AGENTS.md`）、`~/.claude/settings.json`、および telemetry 無効化（`modules/common/telemetry.nix`、`/etc/codex/config.toml`）を `dotfiles` 非依存で本リポジトリ内（`modules/home/agents/` 等）へ整備した。
-- o25l のデータ用ディスク（`/scratch`, `/archive`）を LUKS2 + btrfs（ラベル `scratch-luks` / `archive-luks`）で初期化し、`hosts/o25l/default.nix` と `README.md` へ反映した（システム適用・マウント確認は次回 `nixos-rebuild` 時）。
+- o25l のデータ用ディスク（`/scratch`, `/archive`）を LUKS2 + btrfs（ラベル `scratch-luks` / `archive-luks`）で初期化し、`hosts/o25l/default.nix` と `README.md` へ反映・実機マウントを確認した。
 - 公開準備の CI として `.github/workflows/check.yml` を追加した（`actions/checkout` v4.2.2 の SHA 固定、公式 Nix 2.35.3 tarball の SHA256 固定自前導入、`nix flake check` と `gitleaks git` による履歴全体走査）。
-- Mozc のスペース・数値入力を半角固定する宣言的設定（`modules/home/mozc/`）を追加した。
+- Mozc のスペース・数値入力を半角固定する宣言的設定（`modules/home/mozc/`）を追加し、実機動作を確認した。
 - `vim`・`tmux`・`bash` 統合・基本 CLI ツール（`ripgrep`, `fd`, `jq`, `tree`, `fzf`, `bat`, `direnv`, `nix-direnv`, `zellij`, `byobu`, `curl`, `unzip`, `zip`, `lazygit`, `ghq`）およびシリアルコンソール関連（`tio`, `picocom`, `minicom`、`dialout` グループ）を追加した。
 - 仮想化・コンテナ環境モジュール（`modules/nixos/virtualisation.nix`: Docker・Podman・QEMU/KVM・libvirtd・virt-manager・swtpm・Spice USB パススルー）を追加し、o25l で有効化した。
+- o25l へ Lanzaboote（`v1.1.0`・`modules/nixos/secureboot.nix`）と `systemd` initrd を導入し、`sbctl enroll-keys --microsoft --firmware-builtin` で Secure Boot（`enabled (user)`）を有効化した。全 3 ディスク（OS `/`・`/scratch`・`/archive`）にリカバリキーと TPM2（PCR 7・PIN なし）を登録し、再起動時のパスフレーズ省略による自動解除を確認した。
+- GitHub へ private リポジトリ（`origin`）として push し、構成を退避した。
 
 ## 4. デスクトップアプリの入手性
 
@@ -143,12 +145,13 @@ EIZO EV2785（serial `0x03e164ca`）の DRM コネクタ名が boot ごとに変
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 6.2 Secure Boot と TPM2 自動解除（両ホスト）
+### 6.2 Secure Boot と TPM2 自動解除（e14）
 
-1. `boot.initrd.systemd.enable = true;`
-2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
-3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
-4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
+o25l は完了済み。e14 追加時に以下を実施する（手順・復旧手順は `README.md` に記載済み）。
+
+1. `hosts/e14/default.nix` で `modules/nixos/secureboot.nix` を imports し、LUKS デバイスに `crypttabExtraOpts = [ "tpm2-device=auto" ];` を付与する。
+2. `sbctl` で鍵を作成・登録して Secure Boot を有効化する。
+3. `systemd-cryptenroll` でリカバリキーと TPM2（PCR 7、`--tpm2-with-pin=yes`）を登録し、既存のパスフレーズスロットを残す。
 
 ### 6.3 ディスプレイ構成の恒久対策
 
