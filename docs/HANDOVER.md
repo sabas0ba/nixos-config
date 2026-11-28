@@ -170,7 +170,7 @@ e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成された�
 - パスワードハッシュ、Wi-Fi PSK、トークン、秘密鍵をリポジトリに書かない。
 - 秘密情報を Nix 式へ読み込まない（`builtins.readFile` 等は Nix store に平文で残る）。
 - ディスク UUID 等は秘密ではないが、可能な限りラベル指定とする。
-- git の email は GitHub の noreply アドレスを使う。
+- git の identity は dotfiles の `nix/home.nix` に合わせ、`sabas0ba` / `sabas0ba@outlook.com` を使う。公開リポジトリの履歴に残ることは許容する。
 
 ## 8. 作業規約
 
