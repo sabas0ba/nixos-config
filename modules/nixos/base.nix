@@ -42,11 +42,16 @@ in
   };
   zramSwap.enable = true;
   nixpkgs.config.allowUnfree = true;
+
+  # VS Code 拡張（Claude Code、Antigravity、Python、Rust 等）が配置する
+  # 汎用 Linux 向け動的リンクバイナリを実行できるようにする。
+  programs.nix-ld.enable = true;
+
   environment = {
     systemPackages = with pkgs; [ git ];
 
-    # Codex CLI の system 層設定。telemetry を環境変数で制御できず、
-    # user 層 (~/.codex/config.toml) は Codex 自身が書き込むため system 層へ置く。
+    # Codex CLI の system 層設定。user 層 (~/.codex/config.toml) は Codex 自身が
+    # 書き込むため、telemetry 無効化は system 層に配置する。
     etc."codex/config.toml".source = tomlFormat.generate "codex-config.toml" {
       analytics.enabled = false;
       feedback.enabled = false;
