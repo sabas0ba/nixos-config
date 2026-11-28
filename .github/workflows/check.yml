@@ -1,0 +1,64 @@
+# 公開前および継続的な検証を行う CI ワークフロー。
+#
+# サードパーティの Nix 導入 action には依存せず、公式 Nix リリース tarball を
+# SHA256 固定で検証・導入し、固定済み nixpkgs のツールだけで検査を実行する。
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      # Nix 2.35.3 (2026-10-13 リリース)
+      NIX_VERSION: 2.35.3
+      NIX_SHA256: 6ce3ce3703fdc241b560cba401c5d338042122fe5b1a81e07bf1a623f259eba0
+    steps:
+      - name: Checkout
+        # actions/checkout v4.2.2
+        # gitleaks で履歴全体を走査するため fetch-depth: 0 とする。
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned Nix
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/nix-install"
+          tarball="nix-${NIX_VERSION}-x86_64-linux.tar.xz"
+          url="https://releases.nixos.org/nix/nix-${NIX_VERSION}/${tarball}"
+
+          mkdir -p "$work" "$HOME/.config/nix"
+          printf '%s\n' \
+            'experimental-features = nix-command flakes' \
+            'max-jobs = auto' \
+            >"$HOME/.config/nix/nix.conf"
+
+          sudo install -d -o "$USER" -g "$(id -gn)" /nix
+
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$work/$tarball" "$url"
+          printf '%s  %s\n' "$NIX_SHA256" "$work/$tarball" | sha256sum -c -
+
+          tar -xf "$work/$tarball" -C "$work"
+          NIX_INSTALLER_YES=1 "$work/nix-${NIX_VERSION}-x86_64-linux/install" --no-daemon
+
+          echo "$HOME/.nix-profile/bin" >>"$GITHUB_PATH"
+          echo "NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt" >>"$GITHUB_ENV"
+
+      - name: Run nix flake check
+        run: nix flake check
+
+      - name: Scan git history with gitleaks
+        run: nix develop --command gitleaks git --no-banner --redact
