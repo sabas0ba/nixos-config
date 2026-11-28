@@ -133,7 +133,7 @@
     # 競合する GNOME 標準の Super+矢印と edge-tiling は拡張側で自動上書きされる。
     "org/gnome/shell/extensions/tiling-assistant" = {
       dynamic-keybinding-behavior = 3;
-      enable-tiling-popup = true;
+      enable-tiling-popup = false;
       window-gap = 0;
     };
   };
