@@ -46,6 +46,8 @@
 - 日本語入力の入力ソースと切り替えキーを home-manager の dconf で宣言した。GNOME の GUI 操作は不要になった（下記「日本語入力の切り替え」を参照）。
 - GitHub 操作のため `gh` と `openssh` を追加した。鍵の生成と認証は利用者が各ホストで実施する。
 - Antigravity CLI（`agy`）を `pkgs/antigravity-cli.nix` として digest 固定で追加した。`agy --version` が 1.5.19 を返すことを確認した。
+- `gh` を `programs.gh` による宣言的管理へ移行し、短命トークン（`expiring_credentials`）・SSH プロトコル・テレメトリ無効化・更新通知無効化を設定した。
+- Coding Agent の利用者共通規約（`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md`、`~/.gemini/AGENTS.md`）、`~/.claude/settings.json`、および telemetry 無効化（`modules/common/telemetry.nix`、`/etc/codex/config.toml`）を `dotfiles` 非依存で本リポジトリ内（`modules/home/agents/` 等）へ整備した。
 
 ## 4. デスクトップアプリの入手性
 
@@ -130,23 +132,7 @@ EIZO EV2785（serial `0x03e164ca`）の DRM コネクタ名が boot ごとに変
 
 各項目は branch を切って実施し、動作確認後にコミットする。
 
-### 6.1 dotfiles との home 構成の分担
-
-o25l では dotfiles の home-manager 構成が適用されておらず、本リポジトリの `home/user.nix` が唯一の home-manager 構成である。このため dotfiles が `home.file`（`recursive = true`）で配置する agent の規約ファイルが存在しない。確認結果は以下である。
-
-| ファイル | 状態 |
-|---|---|
-| `~/.codex/AGENTS.md` | 無し |
-| `~/.gemini/AGENTS.md` | 無し |
-| `~/.claude/CLAUDE.md` | 無し（`~/CLAUDE.md` は存在する） |
-
-codex と antigravity を導入した一方で、利用者共通規約がそれらに読み込まれない状態である。方式を決める必要がある。
-
-- 案 A: dotfiles を flake input（rev 固定）として追加し、`home/.codex` 等の生ファイルのみを `home.file` で配置する。単一情報源を保てる。flake input の追加となるため事前確認が必要。
-- 案 B: dotfiles の `nix/home.nix` 全体を読み込む。重複は無いが、WSL 向けなど不要な構成も入る。
-- 案 C: 内容を本リポジトリへ複製する。二重管理となり、過去に git identity の記述が齟齬を起こした経緯があるため推奨しない。
-
-### 6.2 データ用ディスク（/scratch, /archive）
+### 6.1 データ用ディスク（/scratch, /archive）
 
 インストーラでは触れていない。以下を利用者の確認のうえで実施する（破壊的操作）。
 
@@ -177,7 +163,7 @@ fileSystems."/archive" = { device = "/dev/mapper/archive"; fsType = "btrfs";
 
 デバイス名は実行前に `/dev/disk/by-id/` で再確認する。手順は README にも記録する。
 
-### 6.3 公開準備
+### 6.2 公開準備
 
 残るのは CI のみである。`LICENSE`（Apache-2.0）、`README.md`、gitleaks の `checks` への組み込みは完了している。履歴全体の走査も実施済みで、16 コミット時点で検出なしである。
 
@@ -187,24 +173,24 @@ CI は未着手である。`.github/workflows/check.yml` で `nix flake check` �
 - 代替: dotfiles の `scripts/nix-pin.sh` と同様に、固定した installer を自前で取得して action 依存を増やさない
 - `actions/checkout` は dotfiles で既に固定済みの SHA（v4.2.2 = `11bd71901bbe5b1630ceea73d27597364c9af683`）を流用できる
 
-### 6.4 e14 の追加
+### 6.3 e14 の追加
 
 `hosts/e14/` を作成し、`base.nix`、`desktop/gnome.nix`、`laptop.nix`（＋ `japanese.nix`）を imports する。e14 の `hardware-configuration.nix` と LUKS 設定は e14 で生成されたものを使う。
 
-### 6.5 Secure Boot と TPM2 自動解除（両ホスト）
+### 6.4 Secure Boot と TPM2 自動解除（両ホスト）
 
 1. `boot.initrd.systemd.enable = true;`
 2. Lanzaboote を導入し、`sbctl` で鍵を作成・登録して Secure Boot を有効化する。
 3. `systemd-cryptenroll` で TPM2 を登録する（PCR 7）。o25l は PIN なし、e14 は `--tpm2-with-pin=yes`。全ディスクでリカバリキーも作成する。
 4. LUKS のパスフレーズスロットは残す。復旧手順を README に記載する。
 
-### 6.6 ディスプレイ構成の恒久対策
+### 6.5 ディスプレイ構成の恒久対策
 
 上記「レイアウトが再起動で消える問題」を参照する。EIZO（`0x03e164ca`）を通常の
 DisplayPort で直結し、コネクタ名が安定することを確認する。あわせて DP-3 が
 3840x2160@60 を提供するかを確認する。
 
-### 6.7 将来検討
+### 6.6 将来検討
 
 - `services.openssh.enable`（公開鍵認証のみ）で他ホストから作業可能にする。
 - sops-nix（age、ホスト鍵は ssh-to-age で導出）による秘密情報管理。必要になった時点で導入する。

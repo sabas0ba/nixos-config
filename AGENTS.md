@@ -2,7 +2,7 @@
 
 本リポジトリで作業する coding agent 向けの指示。Claude Code を含むすべての agent に適用する。
 
-共通の開発規約は [sabas0ba/dotfiles](https://github.com/sabas0ba/dotfiles) の `AGENTS.md` および原本である `docs/development.md` に従う。利用者共通規約の管理元は同リポジトリの `home/.codex/AGENTS.md` である。競合時は利用者の明示的な指示、本ファイル、dotfiles のリポジトリ固有規約、利用者共通規約の順に優先する。
+本リポジトリは `sabas0ba/dotfiles` への依存を持たず独立して管理する。利用者共通の coding agent 規約は [modules/home/agents/codex/AGENTS.md](modules/home/agents/codex/AGENTS.md) に置く。競合時は利用者の明示的な指示、本ファイル、利用者共通規約の順に優先する。
 
 リポジトリの現在の状況と残作業は [docs/HANDOVER.md](docs/HANDOVER.md) にある。恒久的な規約は本ファイル、状況依存の情報は HANDOVER という分担とする。
 
@@ -19,10 +19,11 @@ flake.nix                        入力（rev 固定）、nixosConfigurations、
 flake.lock                       入力の解決結果
 hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
 hosts/<host>/hardware-configuration.nix
-modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、allowUnfree）
+modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
+modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、allowUnfree、/etc/codex/config.toml）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
 modules/nixos/nvidia.nix         NVIDIA ドライバ。必要なホストの imports でのみ有効にする
-modules/home/                    共通 home モジュール（未使用）
+modules/home/agents/             coding agent の共通規約ファイル、Claude Code 設定、telemetry 無効化
 home/user.nix                    home-manager の構成
 docs/HANDOVER.md                 現在の状況と残作業
 .work/                           作業用の一時ファイル置き場（git ignore 対象）

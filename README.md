@@ -16,10 +16,12 @@
 ```
 flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks
 hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
+modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧
 modules/nixos/base.nix           全ホスト共通
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ
+modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 home/user.nix                    home-manager の構成
 ```
 
