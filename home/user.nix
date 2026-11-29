@@ -173,10 +173,12 @@
     };
 
     # dynamic-keybinding-behavior = 3 は Tiling State (Windows)。
+    # enable-raise-tile-group = false により、左右ペアの片方をアクティブにした際に反対側まで前面化しないようにする。
     # 既定では Super+Down が restore-window（常にタイリング解除）に割り当てられているため、
     # tile-bottom-half へ付け替えて左半→左下・右半→右下・未タイリング時→最小化の Windows 互換動作にする。
     "org/gnome/shell/extensions/tiling-assistant" = {
       dynamic-keybinding-behavior = 3;
+      enable-raise-tile-group = false;
       enable-tiling-popup = false;
       restore-window = lib.gvariant.mkEmptyArray lib.gvariant.type.string;
       tile-bottom-half = [
