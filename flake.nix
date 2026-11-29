@@ -89,7 +89,10 @@
         };
     in
     {
-      nixosConfigurations.o25l = mkHost "o25l";
+      nixosConfigurations = {
+        e14 = mkHost "e14";
+        o25l = mkHost "o25l";
+      };
 
       # ホスト構成の適用前（新規マシン導入時など）に `nix run .#<name>` で
       # 単体起動できるよう、導入用パッケージを公開する。
