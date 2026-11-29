@@ -193,15 +193,14 @@
     shellcheck
     shfmt
 
-    # Wayland 連携・監視・システム / NW 調査・リモート転送
+    # Wayland 連携・監視・システム / NW 調査・TLS 証明書
     wl-clipboard
     btop
     dnsutils
     lsof
+    openssl
     pciutils
     usbutils
-    rsync
-    sshfs
 
     # UART / シリアルコンソール（一般ユーザでの接続には dialout グループが必要）
     tio

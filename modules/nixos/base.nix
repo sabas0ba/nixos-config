@@ -16,6 +16,9 @@ in
         "flakes"
       ];
       auto-optimise-store = true;
+      # nix-direnv のキャッシュが週次 GC で消えて再評価・再ビルドにならないよう保持する。
+      keep-outputs = true;
+      keep-derivations = true;
     };
     gc = {
       automatic = true;

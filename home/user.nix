@@ -9,6 +9,7 @@
     ../modules/home/agents
     ../modules/home/cli.nix
     ../modules/home/mozc
+    ../modules/home/stacks
   ];
 
   home = {
@@ -19,24 +20,9 @@
       GH_NO_UPDATE_NOTIFIER = "1";
     };
 
+    # アプリ本体は用途別に modules/home/stacks/ へ分割して管理する。
+    # ここでは下の GNOME dconf 設定と対になる拡張のみを直接配置する。
     packages = with pkgs; [
-      google-chrome
-      vscode
-
-      # coding agent（共通規約と telemetry 無効化は modules/home/agents で管理）
-      codex
-      antigravity
-
-      # 公式配布物を digest 固定で取得するパッケージ（nixpkgs 未収録または収録版が古いもの）。
-      (callPackage ../pkgs/antigravity-cli.nix { })
-      (callPackage ../pkgs/claude-desktop.nix { })
-      (callPackage ../pkgs/claude-code.nix { })
-
-      # Git・ホスト間リモート接続用（鍵の生成と登録は各ホストで実施する）。
-      openssh
-      gnome-connections
-
-      # Windows 互換の Super+矢印 四隅スナップおよび下部常駐 Dock を提供する GNOME 拡張。
       gnomeExtensions.dash-to-dock
       gnomeExtensions.tiling-assistant
     ];
@@ -187,10 +173,12 @@
     };
 
     # dynamic-keybinding-behavior = 3 は Tiling State (Windows)。
+    # enable-raise-tile-group = false により、左右ペアの片方をアクティブにした際に反対側まで前面化しないようにする。
     # 既定では Super+Down が restore-window（常にタイリング解除）に割り当てられているため、
     # tile-bottom-half へ付け替えて左半→左下・右半→右下・未タイリング時→最小化の Windows 互換動作にする。
     "org/gnome/shell/extensions/tiling-assistant" = {
       dynamic-keybinding-behavior = 3;
+      enable-raise-tile-group = false;
       enable-tiling-popup = false;
       restore-window = lib.gvariant.mkEmptyArray lib.gvariant.type.string;
       tile-bottom-half = [

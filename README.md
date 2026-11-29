@@ -15,31 +15,78 @@
 
 ## 構成
 
+```mermaid
+flowchart TB
+  subgraph Inputs["Flake Inputs（rev 固定）"]
+    nixpkgs["nixpkgs (nixos-26.05)"]
+    hm["home-manager (follows nixpkgs)"]
+    lanzaboote["lanzaboote (v1.1.0)"]
+  end
+
+  flake["flake.nix"]
+  Inputs --> flake
+
+  subgraph Hosts["ホスト定義（hosts/）"]
+    o25l["hosts/o25l (NVIDIA + データ盤)"]
+    e14["hosts/e14 (Goodix 指紋 + 電源管理)"]
+  end
+
+  flake --> o25l
+  flake --> e14
+
+  subgraph NixOS["OS モジュール（modules/nixos/）"]
+    osCommon["base / desktop/gnome / japanese / secureboot / ssh / virtualisation"]
+    nvidia["nvidia.nix"]
+  end
+
+  o25l --> osCommon
+  o25l --> nvidia
+  e14 --> osCommon
+
+  subgraph Home["ユーザ構成（Home Manager）"]
+    user["home/user.nix"]
+    agents["modules/home/agents/"]
+    cli["modules/home/cli.nix (direnv / starship / openssl)"]
+    mozc["modules/home/mozc/"]
+    subgraph Stacks["modules/home/stacks/（個別無効化可）"]
+      sBrowser["browser.nix (Chrome)"]
+      sComm["communication.nix (Discord)"]
+      sDev["dev.nix (VS Code / AI CLI・アプリ)"]
+      sRemote["remote.nix (SSH / RDP / rsync / sshfs)"]
+      s3dp["3dp.nix (Bambu Studio)"]
+    end
+  end
+
+  flake --> user
+  user --> agents
+  user --> cli
+  user --> mozc
+  user --> Stacks
+
+  pkgs["pkgs/*.nix（digest 固定バイナリ）"]
+  cli --> pkgs
+  sDev --> pkgs
+  s3dp --> pkgs
+
+  ssot["modules/common/telemetry.nix（SSOT）"]
+  ssot -.-> osCommon
+  ssot -.-> agents
+  ssot -.-> flake
 ```
-.github/workflows/check.yml      CI（nix flake check と gitleaks 履歴走査）
-.github/workflows/e2e.yml        CI（QEMU VM による 2 ノード E2E テスト）
-flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks
-hosts/<host>/default.nix         ホスト固有の imports、hostName、LUKS / マウント設定
-modules/common/telemetry.nix     telemetry 無効化の環境変数（単一情報源）
-modules/nixos/base.nix           全ホスト共通（nix、boot、locale、user、nix-ld、/etc/codex/config.toml）
-modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire
-modules/nixos/japanese.nix       ibus + mozc、CJK フォント
-modules/nixos/nvidia.nix         NVIDIA ドライバ
-modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd
-modules/nixos/ssh.nix            オンデマンド SSH サーバ（公開鍵認証専用・通常停止）
-modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
-modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
-modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連
-modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
-home/user.nix                    home-manager の構成（アプリ・Git / gh・GNOME dconf）
-pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
-pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
-pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
-pkgs/starship.nix                Starship（v1.27.0）の digest 固定パッケージ
-tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
-docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
-docs/setup.md                    新規ホスト初期導入・ディスク初期化・Secure Boot / TPM2 導入および復旧手順
-```
+
+| パス | 役割 |
+|---|---|
+| `flake.nix` / `flake.lock` | 入力の rev 固定、`nixosConfigurations`、`devShells`、`checks` の入口 |
+| `hosts/<host>/` | ホスト固有の `imports` 選択、`hostName`、LUKS / マウント、`hardware-configuration.nix` |
+| `modules/nixos/` | OS モジュール群（`base`・`desktop/gnome`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） |
+| `modules/common/` | NixOS / Home Manager 共通定義（`telemetry.nix`） |
+| `home/user.nix` | Home Manager のルート構成（Git / `gh` / SSH クライアント・GNOME `dconf`・拡張） |
+| `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・用途別 `stacks/`） |
+| `pkgs/` | digest 固定の公式バイナリ（`antigravity-cli`・`antigravity-ide`・`bambu-studio`・`claude-desktop`・`claude-code`・`starship`・`vscode`） |
+| `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・動的 FW・mDNS・Starship 等） |
+| `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） |
+| `.envrc` | `direnv` 用の `use flake` 定義 |
+| `docs/` | 仕様・図解（[docs/index.md](docs/index.md)）および導入・復旧手順（[docs/setup.md](docs/setup.md)） |
 
 ホスト定義は必要なモジュールの `imports` 選択に留め、共通の既定値は `lib.mkDefault` で上書き可能に保つ。
 
@@ -48,6 +95,9 @@ docs/setup.md                    新規ホスト初期導入・ディスク初�
 新規ファイルは `git add` してから評価する（Flake は git 追跡対象のみを読む）。
 
 ```bash
+# direnv による devShell（nixfmt / statix / deadnix / gitleaks）自動有効化（初回のみ）
+direnv allow
+
 # 検証（構成評価・nixfmt・statix・deadnix・gitleaks）
 nix flake check
 nix fmt

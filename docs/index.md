@@ -12,6 +12,95 @@
 
 `flake.nix` を単一の入口とし、全入力（`nixpkgs`・`home-manager`・`lanzaboote`）を commit SHA で固定した上で、`mkHost` 関数から各ホストの `nixosConfigurations.<host>` を生成する。
 
+### モジュール依存関係（Flake・ホスト・OS 層）
+
+```mermaid
+flowchart TB
+  subgraph Inputs["Flake Inputs（flake.lock で rev 固定）"]
+    nixpkgs["nixpkgs (nixos-26.05)"]
+    hm["home-manager (release-26.05)"]
+    lanzaboote["lanzaboote (v1.1.0)"]
+    hm -.->|follows| nixpkgs
+    lanzaboote -.->|follows| nixpkgs
+  end
+
+  flake["flake.nix"]
+  Inputs --> flake
+
+  subgraph Targets["評価ターゲット"]
+    o25l["nixosConfigurations.o25l"]
+    e14["nixosConfigurations.e14"]
+    minimal["checks.eval-minimal (最小ヘッドレス検証)"]
+    vme2e["packages.vm-e2e (tests/e2e.nix)"]
+    devshell["devShells.default / bootstrap (.envrc)"]
+  end
+
+  flake --> o25l
+  flake --> e14
+  flake --> minimal
+  flake --> vme2e
+  flake --> devshell
+
+  subgraph NixOSMods["modules/nixos/（lib.mkDefault ベース）"]
+    base["base.nix"]
+    ssh["ssh.nix (オンデマンド sshd + 動的 FW)"]
+    desktop["desktop/gnome.nix"]
+    jp["japanese.nix"]
+    sb["secureboot.nix (Lanzaboote + TPM2)"]
+    virt["virtualisation.nix"]
+    nv["nvidia.nix"]
+  end
+
+  o25l --> base & ssh & desktop & jp & sb & virt & nv
+  e14 --> base & ssh & desktop & jp & sb & virt
+  minimal --> base & ssh
+  vme2e --> base & ssh
+
+  ssot["modules/common/telemetry.nix (SSOT)"]
+  ssot -.-> base
+  ssot -.-> devshell
+```
+
+### Home Manager とソフトウェアスタックの依存関係
+
+```mermaid
+flowchart LR
+  user["home/user.nix (Git / gh / SSH / GNOME dconf)"]
+
+  subgraph Core["基盤モジュール"]
+    agents["modules/home/agents/ (共通規約・deny 設定)"]
+    cli["modules/home/cli.nix (bash / vim / tmux / direnv / openssl)"]
+    mozc["modules/home/mozc/ (textproto -> config1.db)"]
+  end
+
+  subgraph Stacks["modules/home/stacks/（既定有効・ホスト別無効化可）"]
+    browser["browser.nix (stacks.browser.enable)"]
+    comm["communication.nix (stacks.communication.enable)"]
+    dev["dev.nix (stacks.dev.enable)"]
+    remote["remote.nix (stacks.remote.enable)"]
+    p3d["3dp.nix (stacks.printing3d.enable)"]
+  end
+
+  subgraph PinnedPkgs["pkgs/*.nix（SRI digest 固定）"]
+    starship["pkgs/starship.nix (v1.27.0)"]
+    agy["pkgs/antigravity-cli.nix"]
+    agide["pkgs/antigravity-ide.nix (v2.7.0)"]
+    cdesk["pkgs/claude-desktop.nix"]
+    ccode["pkgs/claude-code.nix"]
+    vscode["pkgs/vscode.nix (v1.147.0)"]
+    bambu["pkgs/bambu-studio.nix (v02.09.01.70)"]
+  end
+
+  user --> Core
+  user --> Stacks
+  cli --> starship
+  dev --> agy & agide & cdesk & ccode & vscode
+  p3d --> bambu
+
+  ssot["modules/common/telemetry.nix"]
+  ssot -.-> agents
+```
+
 ## ディレクトリ構成と責務
 
 | パス | 責務 | 流用時の扱い |
@@ -21,8 +110,8 @@
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
 | `modules/common/telemetry.nix` | telemetry・データ収集無効化の環境変数一覧（単一情報源） | NixOS 側と Home Manager 側の双方から参照する |
 | `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
-| `home/user.nix` | Home Manager のルート構成（GUI アプリ、Git / `gh`、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
-| `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`） | 必要なモジュールのみ `home/user.nix` で `imports` する |
+| `home/user.nix` | Home Manager のルート構成（GNOME 拡張、Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
+| `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`・`stacks/`） | `stacks/` 配下はホスト側で `stacks.{browser,communication,dev,remote,printing3d}.enable = false` として個別に外せる |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
 | `.github/workflows/check.yml` | 検証 CI（公式 Nix tarball の SHA256 検証導入、`nix flake check`、`gitleaks git`） | そのまま流用可能 |
 | `docs/` | 本ドキュメント（GitHub Pages 公開対象）および導入・復旧手順 | `_config.yml` の `title` 等を更新して公開する |
