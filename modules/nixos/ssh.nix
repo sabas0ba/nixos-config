@@ -1,0 +1,30 @@
+# オンデマンド SSH サーバ（公開鍵認証専用・通常停止）。
+#
+# ホスト間通信の入口を SSH 1 本に集約する。不要時は sshd を自動起動せず、
+# 接続を受ける側でのみ `sudo systemctl start sshd` を実行して一時開放する
+# （`sudo systemctl stop sshd` または再起動で再び閉じる）。
+#
+# Tailscale 移行時は `services.openssh.openFirewall = false;` とし、
+# `networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];` のみ許可する。
+{ lib, ... }:
+{
+  services.openssh = {
+    enable = true;
+    openFirewall = lib.mkDefault true;
+    startWhenNeeded = false;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+      X11Forwarding = false;
+      AllowAgentForwarding = false;
+    };
+  };
+
+  # 起動時の自動待ち受けを無効化し、明示的な `systemctl start sshd` 時のみ稼働させる。
+  systemd.services.sshd.wantedBy = lib.mkForce [ ];
+
+  # 各ホストで生成したリモート接続用の公開鍵（.pub）を登録する。
+  # 秘密鍵は各ホストの ~/.ssh/ に留め、リポジトリには置かない。
+  users.users.user.openssh.authorizedKeys.keys = [ ];
+}

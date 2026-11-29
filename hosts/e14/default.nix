@@ -6,6 +6,7 @@
     ../../modules/nixos/desktop/gnome.nix
     ../../modules/nixos/japanese.nix
     ../../modules/nixos/secureboot.nix
+    ../../modules/nixos/ssh.nix
     ../../modules/nixos/virtualisation.nix
   ];
 
