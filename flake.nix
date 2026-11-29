@@ -27,15 +27,21 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
 
-      # packages で公開する unfree 配布物のみ明示的に許可する（--impure 不要で nix run させるため）。
+      # packages / bootstrap shell で公開する unfree 配布物のみ明示的に許可する。
       unfreePkgs = import nixpkgs {
         inherit system;
         config.allowUnfreePredicate =
           pkg:
           builtins.elem (nixpkgs.lib.getName pkg) [
             "antigravity-cli"
+            "claude-code"
+            "google-chrome"
           ];
       };
+
+      telemetry = import ./modules/common/telemetry.nix;
+      antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
+      claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
       # 開発シェルと checks で同じ集合を使い、ローカルと CI の差を作らない。
       devTools = [
@@ -85,10 +91,12 @@
     {
       nixosConfigurations.o25l = mkHost "o25l";
 
-      # ホスト構成の適用前（新規マシン導入時など）に `nix run .#antigravity-cli` で
-      # 単体起動できるよう、digest 固定パッケージを公開する。
+      # ホスト構成の適用前（新規マシン導入時など）に `nix run .#<name>` で
+      # 単体起動できるよう、導入用パッケージを公開する。
       packages.${system} = {
-        antigravity-cli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
+        antigravity-cli = antigravityCli;
+        claude-code = claudeCode;
+        inherit (unfreePkgs) codex google-chrome vim;
       };
 
       formatter.${system} = pkgs.writeShellApplication {
@@ -105,7 +113,25 @@
         '';
       };
 
-      devShells.${system}.default = pkgs.mkShell { packages = devTools; };
+      devShells.${system} = {
+        default = pkgs.mkShell { packages = devTools; };
+
+        # 新規ホスト導入前の作業シェル（CI が使う default とは分離する）。
+        # ホスト適用前でも agy / claude / codex / google-chrome / vim と
+        # telemetry 無効化環境変数をまとめて利用する。
+        bootstrap = pkgs.mkShell {
+          packages = devTools ++ [
+            antigravityCli
+            claudeCode
+            unfreePkgs.codex
+            unfreePkgs.google-chrome
+            unfreePkgs.vim
+            pkgs.git
+            pkgs.gh
+          ];
+          env = telemetry;
+        };
+      };
 
       # nix flake check を唯一の検証入口とする。
       checks.${system} = {

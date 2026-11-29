@@ -3,6 +3,7 @@
 # 本ファイルが単一情報源であり、次の経路から参照する。
 #   - modules/home/agents/default.nix  home.sessionVariables および ~/.claude/settings.json
 #   - modules/nixos/base.nix           /etc/codex/config.toml ([shell_environment_policy.set])
+#   - flake.nix                        devShells.bootstrap の環境変数
 #
 # sabas0ba/dotfiles の nix/telemetry.nix を基に本リポジトリで独立管理する。
 {
