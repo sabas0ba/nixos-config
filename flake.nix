@@ -27,6 +27,16 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
 
+      # packages で公開する unfree 配布物のみ明示的に許可する（--impure 不要で nix run させるため）。
+      unfreePkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate =
+          pkg:
+          builtins.elem (nixpkgs.lib.getName pkg) [
+            "antigravity-cli"
+          ];
+      };
+
       # 開発シェルと checks で同じ集合を使い、ローカルと CI の差を作らない。
       devTools = [
         pkgs.nixfmt
@@ -74,6 +84,12 @@
     in
     {
       nixosConfigurations.o25l = mkHost "o25l";
+
+      # ホスト構成の適用前（新規マシン導入時など）に `nix run .#antigravity-cli` で
+      # 単体起動できるよう、digest 固定パッケージを公開する。
+      packages.${system} = {
+        antigravity-cli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
+      };
 
       formatter.${system} = pkgs.writeShellApplication {
         name = "fmt";
