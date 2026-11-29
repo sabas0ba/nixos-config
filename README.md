@@ -82,7 +82,7 @@ flowchart TB
 | `modules/common/` | NixOS / Home Manager 共通定義（`telemetry.nix`） |
 | `home/user.nix` | Home Manager のルート構成（Git / `gh` / SSH クライアント・GNOME `dconf`・拡張） |
 | `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・用途別 `stacks/`） |
-| `pkgs/` | digest 固定の公式バイナリ（`antigravity-cli`・`bambu-studio`・`claude-desktop`・`claude-code`・`starship`） |
+| `pkgs/` | digest 固定の公式バイナリ（`antigravity-cli`・`bambu-studio`・`claude-desktop`・`claude-code`・`starship`・`vscode`） |
 | `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・動的 FW・mDNS・Starship 等） |
 | `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） |
 | `.envrc` | `direnv` 用の `use flake` 定義 |

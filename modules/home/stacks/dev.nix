@@ -13,7 +13,6 @@
 
   config = lib.mkIf config.stacks.dev.enable {
     home.packages = with pkgs; [
-      vscode
       codex
       antigravity
 
@@ -21,6 +20,7 @@
       (callPackage ../../../pkgs/antigravity-cli.nix { })
       (callPackage ../../../pkgs/claude-desktop.nix { })
       (callPackage ../../../pkgs/claude-code.nix { })
+      (callPackage ../../../pkgs/vscode.nix { })
     ];
   };
 }

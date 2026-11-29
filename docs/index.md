@@ -86,13 +86,14 @@ flowchart LR
     agy["pkgs/antigravity-cli.nix"]
     cdesk["pkgs/claude-desktop.nix"]
     ccode["pkgs/claude-code.nix"]
+    vscode["pkgs/vscode.nix (v1.147.0)"]
     bambu["pkgs/bambu-studio.nix (v02.09.01.70)"]
   end
 
   user --> Core
   user --> Stacks
   cli --> starship
-  dev --> agy & cdesk & ccode
+  dev --> agy & cdesk & ccode & vscode
   p3d --> bambu
 
   ssot["modules/common/telemetry.nix"]
