@@ -23,6 +23,7 @@ modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差�
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）
 modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd（TPM2 前提）
+modules/nixos/ssh.nix            オンデマンド SSH サーバ（公開鍵認証専用・通常停止）
 modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連

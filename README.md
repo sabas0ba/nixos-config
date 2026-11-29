@@ -11,7 +11,7 @@
 | ホスト | 機種 | 状態 |
 |---|---|---|
 | o25l | HP OMEN 25L（RTX 2070 SUPER） | 導入済み（Secure Boot + TPM2 有効） |
-| e14 | ThinkPad E14 | 未導入 |
+| e14 | ThinkPad E14 Gen 5 | 導入済み（Secure Boot + TPM2 有効） |
 
 ## 構成
 
@@ -25,6 +25,7 @@ modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ
 modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd
+modules/nixos/ssh.nix            オンデマンド SSH サーバ（公開鍵認証専用・通常停止）
 modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連
