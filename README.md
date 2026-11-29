@@ -15,7 +15,66 @@
 
 ## 構成
 
+```mermaid
+flowchart TB
+  subgraph Inputs["Flake Inputs（rev 固定）"]
+    nixpkgs["nixpkgs (nixos-26.05)"]
+    hm["home-manager (follows nixpkgs)"]
+    lanzaboote["lanzaboote (v1.1.0)"]
+  end
+
+  flake["flake.nix"]
+  Inputs --> flake
+
+  subgraph Hosts["ホスト定義（hosts/）"]
+    o25l["hosts/o25l (NVIDIA + データ盤)"]
+    e14["hosts/e14 (Goodix 指紋 + 電源管理)"]
+  end
+
+  flake --> o25l
+  flake --> e14
+
+  subgraph NixOS["OS モジュール（modules/nixos/）"]
+    osCommon["base / desktop/gnome / japanese / secureboot / ssh / virtualisation"]
+    nvidia["nvidia.nix"]
+  end
+
+  o25l --> osCommon
+  o25l --> nvidia
+  e14 --> osCommon
+
+  subgraph Home["ユーザ構成（Home Manager）"]
+    user["home/user.nix"]
+    agents["modules/home/agents/"]
+    cli["modules/home/cli.nix (direnv / starship / openssl)"]
+    mozc["modules/home/mozc/"]
+    subgraph Stacks["modules/home/stacks/（個別無効化可）"]
+      sBrowser["browser.nix (Chrome)"]
+      sDev["dev.nix (VS Code / AI CLI・アプリ)"]
+      sRemote["remote.nix (SSH / RDP / rsync / sshfs)"]
+      s3dp["3dp.nix (Bambu Studio)"]
+    end
+  end
+
+  flake --> user
+  user --> agents
+  user --> cli
+  user --> mozc
+  user --> Stacks
+
+  pkgs["pkgs/*.nix（digest 固定バイナリ）"]
+  cli --> pkgs
+  sDev --> pkgs
+  s3dp --> pkgs
+
+  ssot["modules/common/telemetry.nix（SSOT）"]
+  ssot -.-> osCommon
+  ssot -.-> agents
+  ssot -.-> flake
 ```
+
+```
+.envrc                           direnv 用の `use flake` 定義（.direnv/ は git ignore）
 .github/workflows/check.yml      CI（nix flake check と gitleaks 履歴走査）
 .github/workflows/e2e.yml        CI（QEMU VM による 2 ノード E2E テスト）
 flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks
@@ -50,6 +109,9 @@ docs/setup.md                    新規ホスト初期導入・ディスク初�
 新規ファイルは `git add` してから評価する（Flake は git 追跡対象のみを読む）。
 
 ```bash
+# direnv による devShell（nixfmt / statix / deadnix / gitleaks）自動有効化（初回のみ）
+direnv allow
+
 # 検証（構成評価・nixfmt・statix・deadnix・gitleaks）
 nix flake check
 nix fmt

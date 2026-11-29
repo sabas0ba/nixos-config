@@ -53,7 +53,7 @@
   <rect x="706" y="94" width="226" height="62" class="box-amber"/>
   <text x="720" y="116" class="code">pkgs/*.nix</text>
   <text x="720" y="133" class="desc">SRI digest-pinned official binaries</text>
-  <text x="720" y="148" class="code-sm">agy / claude-desktop / claude-code</text>
+  <text x="720" y="148" class="code-sm">agy / claude / starship / bambu</text>
 
   <!-- Layer 2: flake.nix Orchestrator -->
   <rect x="28" y="182" width="904" height="46" class="box"/>
@@ -85,7 +85,7 @@
   <text x="468" y="288" class="desc">(composable units, lib.mkDefault)</text>
   <text x="334" y="308" class="code-sm">base.nix            desktop/gnome.nix</text>
   <text x="334" y="325" class="code-sm">japanese.nix        nvidia.nix</text>
-  <text x="334" y="342" class="code-sm">secureboot.nix      virtualisation.nix</text>
+  <text x="334" y="342" class="code-sm">secureboot.nix      ssh.nix  virtualisation.nix</text>
   <text x="334" y="362" class="desc">No host-specific values inside shared modules</text>
 
   <!-- Right: modules/common/ (SSOT) -->
@@ -108,17 +108,15 @@
 
   <rect x="28" y="412" width="332" height="72" class="box"/>
   <text x="42" y="434" class="code">home/user.nix</text>
-  <text x="42" y="451" class="desc">Desktop apps, Git / gh (keyring + SSH), global</text>
+  <text x="42" y="451" class="desc">Git / gh (keyring + SSH), SSH client, global</text>
   <text x="42" y="466" class="desc">gitleaks pre-commit hook, GNOME dconf &amp; extensions</text>
 
   <rect x="384" y="412" width="548" height="72" class="box"/>
   <text x="398" y="434" class="code">modules/home/</text>
-  <text x="398" y="452" class="code-sm">agents/</text>
-  <text x="456" y="452" class="desc">AGENTS.md, Claude/Gemini/Codex rules &amp; deny policy</text>
-  <text x="398" y="469" class="code-sm">cli.nix</text>
-  <text x="456" y="469" class="desc">bash, vim, tmux, dev &amp; serial CLI</text>
-  <text x="676" y="469" class="code-sm">mozc/</text>
-  <text x="720" y="469" class="desc">textproto -&gt; protobuf -&gt; config1.db</text>
+  <text x="398" y="452" class="code-sm">agents/  mozc/</text>
+  <text x="514" y="452" class="desc">AGENTS.md, deny policy, Mozc textproto -&gt; config1.db</text>
+  <text x="398" y="469" class="code-sm">cli.nix  stacks/</text>
+  <text x="514" y="469" class="desc">direnv / starship / openssl + browser, dev, remote, 3dp</text>
 
   <!-- Arrows Layer 2/3 -> Layer 4 -->
   <path d="M 194 374 L 194 410" class="line" marker-end="url(#arrow)"/>

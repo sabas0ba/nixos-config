@@ -12,6 +12,92 @@
 
 `flake.nix` を単一の入口とし、全入力（`nixpkgs`・`home-manager`・`lanzaboote`）を commit SHA で固定した上で、`mkHost` 関数から各ホストの `nixosConfigurations.<host>` を生成する。
 
+### モジュール依存関係（Flake・ホスト・OS 層）
+
+```mermaid
+flowchart TB
+  subgraph Inputs["Flake Inputs（flake.lock で rev 固定）"]
+    nixpkgs["nixpkgs (nixos-26.05)"]
+    hm["home-manager (release-26.05)"]
+    lanzaboote["lanzaboote (v1.1.0)"]
+    hm -. "follows" .-> nixpkgs
+    lanzaboote -. "follows" .-> nixpkgs
+  end
+
+  flake["flake.nix"]
+  Inputs --> flake
+
+  subgraph Targets["評価ターゲット"]
+    o25l["nixosConfigurations.o25l"]
+    e14["nixosConfigurations.e14"]
+    minimal["checks.eval-minimal (最小ヘッドレス検証)"]
+    vme2e["packages.vm-e2e (tests/e2e.nix)"]
+    devshell["devShells.default / bootstrap (.envrc)"]
+  end
+
+  flake --> o25l
+  flake --> e14
+  flake --> minimal
+  flake --> vme2e
+  flake --> devshell
+
+  subgraph NixOSMods["modules/nixos/（lib.mkDefault ベース）"]
+    base["base.nix"]
+    ssh["ssh.nix (オンデマンド sshd + 動的 FW)"]
+    desktop["desktop/gnome.nix"]
+    jp["japanese.nix"]
+    sb["secureboot.nix (Lanzaboote + TPM2)"]
+    virt["virtualisation.nix"]
+    nv["nvidia.nix"]
+  end
+
+  o25l --> base & ssh & desktop & jp & sb & virt & nv
+  e14 --> base & ssh & desktop & jp & sb & virt
+  minimal --> base & ssh
+  vme2e --> base & ssh
+
+  ssot["modules/common/telemetry.nix (SSOT)"]
+  ssot -.-> base
+  ssot -.-> devshell
+```
+
+### Home Manager とソフトウェアスタックの依存関係
+
+```mermaid
+flowchart LR
+  user["home/user.nix (Git / gh / SSH / GNOME dconf)"]
+
+  subgraph Core["基盤モジュール"]
+    agents["modules/home/agents/ (共通規約・deny 設定)"]
+    cli["modules/home/cli.nix (bash / vim / tmux / direnv / openssl)"]
+    mozc["modules/home/mozc/ (textproto -> config1.db)"]
+  end
+
+  subgraph Stacks["modules/home/stacks/（既定有効・ホスト別無効化可）"]
+    browser["browser.nix (stacks.browser.enable)"]
+    dev["dev.nix (stacks.dev.enable)"]
+    remote["remote.nix (stacks.remote.enable)"]
+    p3d["3dp.nix (stacks.printing3d.enable)"]
+  end
+
+  subgraph PinnedPkgs["pkgs/*.nix（SRI digest 固定）"]
+    starship["pkgs/starship.nix (v1.27.0)"]
+    agy["pkgs/antigravity-cli.nix"]
+    cdesk["pkgs/claude-desktop.nix"]
+    ccode["pkgs/claude-code.nix"]
+    bambu["pkgs/bambu-studio.nix (v02.09.01.70)"]
+  end
+
+  user --> Core
+  user --> Stacks
+  cli --> starship
+  dev --> agy & cdesk & ccode
+  p3d --> bambu
+
+  ssot["modules/common/telemetry.nix"]
+  ssot -.-> agents
+```
+
 ## ディレクトリ構成と責務
 
 | パス | 責務 | 流用時の扱い |
