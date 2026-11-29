@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   telemetry = import ../common/telemetry.nix;
   tomlFormat = pkgs.formats.toml { };
@@ -19,8 +24,9 @@ in
     };
   };
 
+  # btrfs ファイルシステムが存在するホストでのみ既定有効化する（ext4 ホストや VM での assertion 失敗を防ぐ）。
   services.btrfs.autoScrub = {
-    enable = lib.mkDefault true;
+    enable = lib.mkDefault (lib.any (fs: fs.fsType == "btrfs") (lib.attrValues config.fileSystems));
     interval = lib.mkDefault "monthly";
   };
   boot.loader = {

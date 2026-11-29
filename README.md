@@ -17,6 +17,7 @@
 
 ```
 .github/workflows/check.yml      CI（nix flake check と gitleaks 履歴走査）
+.github/workflows/e2e.yml        CI（QEMU VM による 2 ノード E2E テスト）
 flake.nix                        入力（rev 固定）、nixosConfigurations、devShell、checks
 hosts/<host>/default.nix         ホスト固有の imports、hostName、LUKS / マウント設定
 modules/common/telemetry.nix     telemetry 無効化の環境変数（単一情報源）
@@ -35,6 +36,7 @@ pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 pkgs/starship.nix                Starship（v1.27.0）の digest 固定パッケージ
+tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    新規ホスト初期導入・ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 ```
