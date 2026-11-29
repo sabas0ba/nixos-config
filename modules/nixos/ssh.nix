@@ -1,17 +1,62 @@
-# オンデマンド SSH サーバ（公開鍵認証専用・通常停止）。
+# オンデマンド SSH サーバ（公開鍵認証専用・通常停止・ファイアウォール連動）。
 #
 # ホスト間通信の入口を SSH 1 本に集約する。不要時は sshd を自動起動せず、
-# 接続を受ける側でのみ `sudo systemctl start sshd` を実行して一時開放する
-# （`sudo systemctl stop sshd` または再起動で再び閉じる）。
+# ファイアウォールの TCP 22 許可も閉じたままとする。接続を受ける側でのみ
+# `sudo systemctl start sshd` を実行すると sshd-firewall.service が連動して
+# ポートを開放し、`sudo systemctl stop sshd`・プロセス終了・再起動で再び閉じる。
 #
-# Tailscale 移行時は `services.openssh.openFirewall = false;` とし、
-# `networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];` のみ許可する。
-{ lib, ... }:
+# Tailscale 移行時は本モジュールの動的開放をホスト側で調整し、
+# `networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];` のみ許可できる。
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  sshPorts = config.services.openssh.ports;
+  iptables = "${pkgs.iptables}/bin/iptables";
+  ip6tables = "${pkgs.iptables}/bin/ip6tables";
+  systemctl = "${pkgs.systemd}/bin/systemctl";
+
+  openPortRules =
+    cmd:
+    lib.concatMapStringsSep "\n" (
+      port: "${cmd} -w -A nixos-fw-sshd -p tcp --dport ${toString port} -j ACCEPT"
+    ) sshPorts;
+
+  openSshFirewall = pkgs.writeShellScript "sshd-firewall-open" ''
+    set -euo pipefail
+    for cmd in ${iptables} ${ip6tables}; do
+      if "$cmd" -w -L nixos-fw-sshd >/dev/null 2>&1; then
+        "$cmd" -w -F nixos-fw-sshd
+        ${openPortRules ''"$cmd"''}
+      fi
+    done
+  '';
+
+  closeSshFirewall = pkgs.writeShellScript "sshd-firewall-close" ''
+    set -euo pipefail
+    for cmd in ${iptables} ${ip6tables}; do
+      if "$cmd" -w -L nixos-fw-sshd >/dev/null 2>&1; then
+        "$cmd" -w -F nixos-fw-sshd
+      fi
+    done
+  '';
+in
+{
+  assertions = [
+    {
+      assertion = !config.networking.firewall.enable || !config.networking.nftables.enable;
+      message = "modules/nixos/ssh.nix の動的ファイアウォール制御は iptables バックエンドを前提としている。";
+    }
+  ];
+
   services = {
     openssh = {
       enable = true;
-      openFirewall = lib.mkDefault true;
+      # 停止中もポート 22 を開けっぱなしにしないため、静的開放は無効化する。
+      openFirewall = false;
       startWhenNeeded = false;
       settings = {
         PasswordAuthentication = false;
@@ -35,8 +80,46 @@
     };
   };
 
-  # 起動時の自動待ち受けを無効化し、明示的な `systemctl start sshd` 時のみ稼働させる。
-  systemd.services.sshd.wantedBy = lib.mkForce [ ];
+  # ファイアウォール再読込時も sshd の稼働状態に合わせて専用チェーンを再構築する。
+  # nixos-fw-accept ではなく組み込みの ACCEPT を使うことで、firewall-start 側の
+  # nixos-fw-accept 削除と参照カウントが競合しないようにする。
+  networking.firewall = lib.mkIf config.networking.firewall.enable {
+    extraCommands = ''
+      ip46tables -N nixos-fw-sshd 2>/dev/null || true
+      ip46tables -F nixos-fw-sshd
+      if ${systemctl} is-active --quiet sshd.service; then
+        ${openPortRules "ip46tables"}
+      fi
+      ip46tables -A nixos-fw -j nixos-fw-sshd
+    '';
+    extraStopCommands = ''
+      ip46tables -F nixos-fw-sshd 2>/dev/null || true
+      ip46tables -X nixos-fw-sshd 2>/dev/null || true
+    '';
+  };
+
+  systemd.services = {
+    # 起動時の自動待ち受けを無効化し、明示的な `systemctl start sshd` 時のみ稼働させる。
+    sshd.wantedBy = lib.mkForce [ ];
+
+    # sshd.service のライフサイクルに連動して TCP 22 の許可を開閉する。
+    sshd-firewall = lib.mkIf config.networking.firewall.enable {
+      description = "Open firewall ports while sshd is active";
+      after = [
+        "firewall.service"
+        "sshd.service"
+      ];
+      bindsTo = [ "sshd.service" ];
+      partOf = [ "sshd.service" ];
+      wantedBy = [ "sshd.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = openSshFirewall;
+        ExecStop = closeSshFirewall;
+      };
+    };
+  };
 
   # 各ホストで生成したリモート接続用の公開鍵（.pub）を登録する。
   # 秘密鍵は各ホストの ~/.ssh/ に留め、リポジトリには置かない。
