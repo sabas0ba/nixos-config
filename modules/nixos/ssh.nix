@@ -28,5 +28,6 @@
   # 秘密鍵は各ホストの ~/.ssh/ に留め、リポジトリには置かない。
   users.users.user.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFcWs88LGdqtsFr1P5oKnoaKZsg0yLhgF7ovMrBu2rVa user@o25l-remote"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhdpOm4rDcKETKbbK5OeTDp+mjyfUZ7AVoZTr65Ng+f user@e14-remote"
   ];
 }
