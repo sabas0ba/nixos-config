@@ -115,10 +115,15 @@
     };
 
     # 入力ソース切替は Ctrl+Space（VS Code の候補表示より優先）、Super+D はデスクトップ表示。
+    # Alt+Tab はアプリ単位ではなく全ウィンドウの最近使用順（プレビュー付き）で切り替える。
     # unmaximize は Tiling Assistant の tile-bottom-half（Super+Down）との競合を避けるため無効化する。
     "org/gnome/desktop/wm/keybindings" = {
       switch-input-source = [ "<Control>space" ];
       switch-input-source-backward = [ "<Shift><Control>space" ];
+      switch-applications = [ "<Super>Tab" ];
+      switch-applications-backward = [ "<Shift><Super>Tab" ];
+      switch-windows = [ "<Alt>Tab" ];
+      switch-windows-backward = [ "<Shift><Alt>Tab" ];
       show-desktop = [ "<Super>d" ];
       unmaximize = lib.gvariant.mkEmptyArray lib.gvariant.type.string;
     };
@@ -134,6 +139,12 @@
         "dash-to-dock@micxgx.gmail.com"
         "tiling-assistant@leleat-on-github"
       ];
+    };
+
+    # Alt+Tab のウィンドウ切替で全ワークスペースを対象とし、サムネイルプレビューとアイコンを併示する。
+    "org/gnome/shell/window-switcher" = {
+      app-icon-mode = "both";
+      current-workspace-only = false;
     };
 
     # 画面下端に横幅いっぱいの常駐 Dock を配置する（左詰め・アイコン 16px・余白縮小）。
