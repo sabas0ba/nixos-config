@@ -11,6 +11,9 @@
 pkgs.testers.runNixOSTest {
   name = "nixos-config-e2e";
 
+  # ハング時に長時間待機しないようテスト全体のタイムアウトを 3 分に制限する。
+  globalTimeout = 180;
+
   # base.nix が nixpkgs.config.allowUnfree を設定するため、テスト側の pkgs 固定を解除する。
   node.pkgsReadOnly = false;
 
@@ -103,42 +106,47 @@ pkgs.testers.runNixOSTest {
     assert "dpt:22" in fw_v4_open, f"missing IPv4 port 22 rule while active: {fw_v4_open}"
     assert "dpt:22" in fw_v6_open, f"missing IPv6 port 22 rule while active: {fw_v6_open}"
 
-    ssh_opts = "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5"
-    whoami = client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local whoami").strip()
+    # NixOS テストドライバの backdoor shell の標準入力を ssh が奪ってデッドロックしないよう
+    # 必ず -n（stdin を /dev/null へ接続）と BatchMode=yes を指定し、各コマンドに timeout を掛ける。
+    ssh_opts = "-n -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5"
+    whoami = client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local whoami", timeout=30).strip()
     assert whoami == "user", f"unexpected ssh user: {whoami}"
 
     # パスワード認証は無効化されていること。
     client.fail(
-        f"ssh {ssh_opts} -o BatchMode=yes -o PubkeyAuthentication=no "
-        "-o PreferredAuthentications=password user@server.local true"
+        f"ssh {ssh_opts} -o PubkeyAuthentication=no "
+        "-o PreferredAuthentications=password user@server.local true",
+        timeout=30,
     )
 
     # Starship プロンプトが警告ゼロで描画され、[SSHD:ON] と [sys:e2etest] を含むこと。
     prompt_on = server.succeed(
-        "su - user -c 'TERM=xterm-256color starship prompt 2>&1'"
+        "su - user -c 'TERM=xterm-256color starship prompt 2>&1' </dev/null",
+        timeout=30,
     )
     assert "[WARN]" not in prompt_on and "[ERROR]" not in prompt_on, f"starship warning: {prompt_on}"
     assert "[SSHD:ON]" in prompt_on, f"missing SSHD:ON indicator: {prompt_on}"
     assert "[sys:e2etest]" in prompt_on, f"missing sys rev indicator: {prompt_on}"
 
     # --- 4. firewall 再読込後も sshd 稼働中なら TCP 22 許可を維持 ---
-    server.succeed("systemctl reload firewall.service")
-    fw_v4_reloaded = server.succeed("iptables -L nixos-fw-sshd -n")
+    server.succeed("systemctl reload firewall.service", timeout=30)
+    fw_v4_reloaded = server.succeed("iptables -L nixos-fw-sshd -n", timeout=15)
     assert "dpt:22" in fw_v4_reloaded, f"port 22 rule lost after firewall reload: {fw_v4_reloaded}"
-    client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local true")
+    client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local true", timeout=30)
 
     # --- 5. sshd 停止: ファイアウォール自動閉鎖・[SSHD:ON] 消去 ---
-    server.succeed("systemctl stop sshd.service")
+    server.succeed("systemctl stop sshd.service", timeout=30)
     server.wait_until_fails("systemctl is-active --quiet sshd-firewall.service", timeout=15)
 
-    fw_v4_restopped = server.succeed("iptables -L nixos-fw-sshd -n")
-    fw_v6_restopped = server.succeed("ip6tables -L nixos-fw-sshd -n")
+    fw_v4_restopped = server.succeed("iptables -L nixos-fw-sshd -n", timeout=15)
+    fw_v6_restopped = server.succeed("ip6tables -L nixos-fw-sshd -n", timeout=15)
     assert "dpt:22" not in fw_v4_restopped, f"stale IPv4 port 22 rule after stop: {fw_v4_restopped}"
     assert "dpt:22" not in fw_v6_restopped, f"stale IPv6 port 22 rule after stop: {fw_v6_restopped}"
-    client.fail("nc -z -w 2 server 22")
+    client.fail("nc -z -w 2 server 22", timeout=15)
 
     prompt_off = server.succeed(
-        "su - user -c 'TERM=xterm-256color starship prompt 2>&1'"
+        "su - user -c 'TERM=xterm-256color starship prompt 2>&1' </dev/null",
+        timeout=30,
     )
     assert "[SSHD:ON]" not in prompt_off, f"stale SSHD:ON indicator after stop: {prompt_off}"
     assert "[sys:e2etest]" in prompt_off

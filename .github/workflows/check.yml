@@ -19,6 +19,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       # Nix 2.35.3 (2026-10-13 リリース)
       NIX_VERSION: 2.35.3
