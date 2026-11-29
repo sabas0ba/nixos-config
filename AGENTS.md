@@ -33,6 +33,7 @@ pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 pkgs/starship.nix                Starship（v1.27.0）の digest 固定パッケージ
+tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 .work/                           作業用の一時ファイル置き場（git ignore 対象）

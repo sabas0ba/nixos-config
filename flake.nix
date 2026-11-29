@@ -119,10 +119,14 @@
 
       # ホスト構成の適用前（新規マシン導入時など）に `nix run .#<name>` で
       # 単体起動できるよう、導入用パッケージを公開する。
+      # vm-e2e は手元・CI から `nix build -L '.#vm-e2e'` で実行する VM E2E テスト。
       packages.${system} = {
         antigravity-cli = antigravityCli;
         claude-code = claudeCode;
         inherit (unfreePkgs) codex google-chrome vim;
+        vm-e2e = import ./tests/e2e.nix {
+          inherit pkgs home-manager;
+        };
       };
 
       formatter.${system} = pkgs.writeShellApplication {
