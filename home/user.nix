@@ -32,8 +32,9 @@
       (callPackage ../pkgs/claude-desktop.nix { })
       (callPackage ../pkgs/claude-code.nix { })
 
-      # Git の SSH 認証用。鍵の生成と登録は各ホストで実施する。
+      # Git・ホスト間リモート接続用（鍵の生成と登録は各ホストで実施する）。
       openssh
+      gnome-connections
 
       # Windows 互換の Super+矢印 四隅スナップおよび下部常駐 Dock を提供する GNOME 拡張。
       gnomeExtensions.dash-to-dock
@@ -94,6 +95,34 @@
         telemetry = "disabled";
       };
     };
+
+    # ローカル LAN 上の自ホストへ短い名前（`ssh o25l` / `ssh e14`）で接続するための設定。
+    # GitHub 用鍵とは分離した id_ed25519_remote のみを明示使用する。
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+      settings = {
+        "*" = {
+          AddKeysToAgent = "no";
+          ControlMaster = "no";
+          HashKnownHosts = false;
+          ServerAliveInterval = 60;
+          ServerAliveCountMax = 3;
+        };
+        "o25l" = {
+          HostName = "o25l.local";
+          User = "user";
+          IdentityFile = "~/.ssh/id_ed25519_remote";
+          IdentitiesOnly = true;
+        };
+        "e14" = {
+          HostName = "e14.local";
+          User = "user";
+          IdentityFile = "~/.ssh/id_ed25519_remote";
+          IdentitiesOnly = true;
+        };
+      };
+    };
   };
 
   # US 配列では JIS の IME 切替キーが無いため、入力ソース自体の切替で英数 ⇄ かなをトグルする。
@@ -114,10 +143,15 @@
     };
 
     # 入力ソース切替は Ctrl+Space（VS Code の候補表示より優先）、Super+D はデスクトップ表示。
+    # Alt+Tab はアプリ単位ではなく全ウィンドウの最近使用順（プレビュー付き）で切り替える。
     # unmaximize は Tiling Assistant の tile-bottom-half（Super+Down）との競合を避けるため無効化する。
     "org/gnome/desktop/wm/keybindings" = {
       switch-input-source = [ "<Control>space" ];
       switch-input-source-backward = [ "<Shift><Control>space" ];
+      switch-applications = [ "<Super>Tab" ];
+      switch-applications-backward = [ "<Shift><Super>Tab" ];
+      switch-windows = [ "<Alt>Tab" ];
+      switch-windows-backward = [ "<Shift><Alt>Tab" ];
       show-desktop = [ "<Super>d" ];
       unmaximize = lib.gvariant.mkEmptyArray lib.gvariant.type.string;
     };
@@ -133,6 +167,12 @@
         "dash-to-dock@micxgx.gmail.com"
         "tiling-assistant@leleat-on-github"
       ];
+    };
+
+    # Alt+Tab のウィンドウ切替で全ワークスペースを対象とし、サムネイルプレビューとアイコンを併示する。
+    "org/gnome/shell/window-switcher" = {
+      app-icon-mode = "both";
+      current-workspace-only = false;
     };
 
     # 画面下端に横幅いっぱいの常駐 Dock を配置する（左詰め・アイコン 16px・余白縮小）。

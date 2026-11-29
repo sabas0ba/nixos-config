@@ -100,3 +100,36 @@ UEFI 更新や Secure Boot 鍵の変更で PCR 7 が変わると自動解除は�
    sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks-device>
    ```
    ※ 起動前 PIN を併用する構成では `--tpm2-with-pin=yes` を併せて指定する。
+
+## ホスト間リモート接続（オンデマンド SSH・ファイル転送・RDP）
+
+`modules/nixos/ssh.nix` により、`sshd` は公開鍵認証専用かつ通常停止状態になっており、ファイアウォールの TCP 22 許可も `sshd.service` の起動状態に連動する（停止中は DROP）。接続を受けたい側でのみ一時起動し、終了後に停止する（再起動でも自動で閉じる）。
+
+1. **リモート接続用の SSH 鍵を各ホストで作成し、公開鍵を登録する**（GitHub 用の鍵とは分離する）:
+   ```bash
+   ssh-keygen -t ed25519 -C "user@<host>-remote" -f ~/.ssh/id_ed25519_remote
+   cat ~/.ssh/id_ed25519_remote.pub
+   ```
+   出力された `.pub` の 1 行を `modules/nixos/ssh.nix` の `users.users.user.openssh.authorizedKeys.keys` へ追記して適用する。
+
+2. **受け側ホストで一時的に SSH を開く**:
+   ```bash
+   sudo systemctl start sshd
+   # 使い終わったら閉じる
+   sudo systemctl stop sshd
+   ```
+
+3. **接続・ファイル転送・RDP**（Avahi mDNS と `~/.ssh/config` により `o25l` / `e14` の短い名前で接続できる）:
+   ```bash
+   # SSH 接続
+   ssh o25l
+
+   # ファイル転送（rsync）
+   rsync -avz <src> o25l:<dst>
+
+   # リモートディレクトリのマウント（sshfs）
+   sshfs o25l:/archive ~/mnt
+
+   # RDP（受け側で GNOME 設定の「リモートデスクトップ」を ON にし、SSH トンネル越しに GNOME Connections から 127.0.0.1:13389 へ接続）
+   ssh -N -L 13389:127.0.0.1:3389 o25l
+   ```

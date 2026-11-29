@@ -6,6 +6,7 @@
     ../../modules/nixos/japanese.nix
     ../../modules/nixos/nvidia.nix
     ../../modules/nixos/secureboot.nix
+    ../../modules/nixos/ssh.nix
     ../../modules/nixos/virtualisation.nix
   ];
   networking.hostName = "o25l";

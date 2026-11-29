@@ -20,7 +20,7 @@
 | `hosts/<host>/default.nix` | 適用する `modules/nixos/*` の `imports` 選択、`hostName`、`stateVersion`、LUKS / マウント、ホスト固有の上書き | ホストごとに作成する。モジュール本体はここに書かない |
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
 | `modules/common/telemetry.nix` | telemetry・データ収集無効化の環境変数一覧（単一情報源） | NixOS 側と Home Manager 側の双方から参照する |
-| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`japanese`・`nvidia`・`secureboot`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager のルート構成（GUI アプリ、Git / `gh`、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
 | `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`） | 必要なモジュールのみ `home/user.nix` で `imports` する |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
