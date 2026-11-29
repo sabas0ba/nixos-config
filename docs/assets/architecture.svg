@@ -116,7 +116,7 @@
   <text x="398" y="452" class="code-sm">agents/  mozc/</text>
   <text x="514" y="452" class="desc">AGENTS.md, deny policy, Mozc textproto -&gt; config1.db</text>
   <text x="398" y="469" class="code-sm">cli.nix  stacks/</text>
-  <text x="514" y="469" class="desc">direnv / starship / openssl + browser, dev, remote, 3dp</text>
+  <text x="514" y="469" class="desc">direnv / starship / openssl + browser, comm, dev, remote, 3dp</text>
 
   <!-- Arrows Layer 2/3 -> Layer 4 -->
   <path d="M 194 374 L 194 410" class="line" marker-end="url(#arrow)"/>

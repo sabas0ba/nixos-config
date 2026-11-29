@@ -28,7 +28,7 @@ modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-man
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
-modules/home/stacks/             用途別ソフトウェアスタック（browser・dev・remote・3dp、個別に無効化可能）
+modules/home/stacks/             用途別ソフトウェアスタック（browser・communication・dev・remote・3dp、個別に無効化可能）
 home/user.nix                    home-manager の構成
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定 AppImage パッケージ

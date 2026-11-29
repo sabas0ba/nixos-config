@@ -50,6 +50,7 @@ flowchart TB
     mozc["modules/home/mozc/"]
     subgraph Stacks["modules/home/stacks/（個別無効化可）"]
       sBrowser["browser.nix (Chrome)"]
+      sComm["communication.nix (Discord)"]
       sDev["dev.nix (VS Code / AI CLI・アプリ)"]
       sRemote["remote.nix (SSH / RDP / rsync / sshfs)"]
       s3dp["3dp.nix (Bambu Studio)"]

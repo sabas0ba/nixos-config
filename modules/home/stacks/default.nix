@@ -7,6 +7,7 @@
   imports = [
     ./3dp.nix
     ./browser.nix
+    ./communication.nix
     ./dev.nix
     ./remote.nix
   ];
