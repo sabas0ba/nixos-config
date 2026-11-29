@@ -46,6 +46,7 @@ in
             "Read(~/.claude/.credentials.json)"
             "Read(~/.codex/auth.json)"
             "Read(~/.config/Antigravity/**)"
+            "Read(~/.config/Antigravity IDE/**)"
             "Read(~/.gemini/antigravity/**)"
             "Read(~/.gemini/antigravity-cli/**)"
             "Read(~/.local/share/keyrings/**)"

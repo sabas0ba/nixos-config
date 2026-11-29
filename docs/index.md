@@ -84,6 +84,7 @@ flowchart LR
   subgraph PinnedPkgs["pkgs/*.nix（SRI digest 固定）"]
     starship["pkgs/starship.nix (v1.27.0)"]
     agy["pkgs/antigravity-cli.nix"]
+    agide["pkgs/antigravity-ide.nix (v2.7.0)"]
     cdesk["pkgs/claude-desktop.nix"]
     ccode["pkgs/claude-code.nix"]
     vscode["pkgs/vscode.nix (v1.147.0)"]
@@ -93,7 +94,7 @@ flowchart LR
   user --> Core
   user --> Stacks
   cli --> starship
-  dev --> agy & cdesk & ccode & vscode
+  dev --> agy & agide & cdesk & ccode & vscode
   p3d --> bambu
 
   ssot["modules/common/telemetry.nix"]
