@@ -32,8 +32,9 @@
       (callPackage ../pkgs/claude-desktop.nix { })
       (callPackage ../pkgs/claude-code.nix { })
 
-      # Git の SSH 認証用。鍵の生成と登録は各ホストで実施する。
+      # Git・ホスト間リモート接続用（鍵の生成と登録は各ホストで実施する）。
       openssh
+      gnome-connections
 
       # Windows 互換の Super+矢印 四隅スナップおよび下部常駐 Dock を提供する GNOME 拡張。
       gnomeExtensions.dash-to-dock
