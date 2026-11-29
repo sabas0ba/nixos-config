@@ -86,7 +86,7 @@ sudo cryptsetup close <name>
    # リカバリキーを作成し、安全なオフライン保管先へ控える
    sudo systemd-cryptenroll --recovery-key <luks-device>
 
-   # TPM2 登録（デスクトップ o25l は PIN なし、ノート e14 は --tpm2-with-pin=yes を付与）
+   # TPM2 登録（既定は PIN なしの自動解除。持ち出し時の起動前認証を追加する場合は --tpm2-with-pin=yes を付与）
    sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 <luks-device>
    ```
 
@@ -99,4 +99,4 @@ UEFI 更新や Secure Boot 鍵の変更で PCR 7 が変わると自動解除は�
    ```bash
    sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks-device>
    ```
-   ※ ノート PC（e14）では `--tpm2-with-pin=yes` を併せて指定する。
+   ※ 起動前 PIN を併用する構成では `--tpm2-with-pin=yes` を併せて指定する。
