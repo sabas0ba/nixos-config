@@ -92,6 +92,24 @@
             }
           ];
         };
+      # デスクトップ・NVIDIA・Secure Boot・仮想化を含まない最小ヘッドレス構成。
+      # 実ホスト一覧（nixosConfigurations）には載せず、checks.eval-minimal で
+      # base.nix・ssh.nix の独立評価と assertions 通過を検証するために用いる。
+      minimalHost = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [
+          ./modules/nixos/base.nix
+          ./modules/nixos/ssh.nix
+          {
+            networking.hostName = "minimal";
+            fileSystems."/" = {
+              device = "/dev/disk/by-label/nixos";
+              fsType = "btrfs";
+            };
+            system.stateVersion = "26.05";
+          }
+        ];
+      };
     in
     {
       nixosConfigurations = {
@@ -150,6 +168,12 @@
         # flake の source には .git が含まれないため、検査できるのは現在の内容だけ
         # である。履歴全体の走査は CI または手元での `gitleaks git` で行う。
         gitleaks = mkCheck "gitleaks" "gitleaks dir --no-banner --redact ${self}";
+
+        # base.nix・ssh.nix のみ（ヘッドレス・非 Secure Boot）のモジュール独立性を評価レベルで検証する。
+        # 実ビルドは行わず toplevel.drvPath の評価と assertions 通過のみを強制する。
+        eval-minimal = pkgs.runCommand "check-eval-minimal" { } ''
+          printf '%s\n' ${nixpkgs.lib.escapeShellArg (builtins.unsafeDiscardStringContext minimalHost.config.system.build.toplevel.drvPath)} > "$out"
+        '';
       };
     };
 }
