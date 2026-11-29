@@ -8,16 +8,30 @@
 # `networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];` のみ許可する。
 { lib, ... }:
 {
-  services.openssh = {
-    enable = true;
-    openFirewall = lib.mkDefault true;
-    startWhenNeeded = false;
-    settings = {
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
-      PermitRootLogin = "no";
-      X11Forwarding = false;
-      AllowAgentForwarding = false;
+  services = {
+    openssh = {
+      enable = true;
+      openFirewall = lib.mkDefault true;
+      startWhenNeeded = false;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+        PermitRootLogin = "no";
+        X11Forwarding = false;
+        AllowAgentForwarding = false;
+      };
+    };
+
+    # ローカル LAN 内で <host>.local（mDNS）による名前解決を行う。
+    # Tailscale（MagicDNS）移行時はホスト側または別モジュールで無効化できる。
+    avahi = {
+      enable = lib.mkDefault true;
+      nssmdns4 = lib.mkDefault true;
+      openFirewall = lib.mkDefault true;
+      publish = {
+        enable = lib.mkDefault true;
+        addresses = lib.mkDefault true;
+      };
     };
   };
 

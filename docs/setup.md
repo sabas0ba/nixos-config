@@ -119,17 +119,17 @@ UEFI 更新や Secure Boot 鍵の変更で PCR 7 が変わると自動解除は�
    sudo systemctl stop sshd
    ```
 
-3. **接続・ファイル転送・RDP**:
+3. **接続・ファイル転送・RDP**（Avahi mDNS と `~/.ssh/config` により `o25l` / `e14` の短い名前で接続できる）:
    ```bash
    # SSH 接続
-   ssh -i ~/.ssh/id_ed25519_remote user@<target-ip>
+   ssh o25l
 
    # ファイル転送（rsync）
-   rsync -avz -e 'ssh -i ~/.ssh/id_ed25519_remote' <src> user@<target-ip>:<dst>
+   rsync -avz <src> o25l:<dst>
 
    # リモートディレクトリのマウント（sshfs）
-   sshfs -o IdentityFile=~/.ssh/id_ed25519_remote user@<target-ip>:/archive ~/mnt
+   sshfs o25l:/archive ~/mnt
 
    # RDP（受け側で GNOME 設定の「リモートデスクトップ」を ON にし、SSH トンネル越しに GNOME Connections から 127.0.0.1:13389 へ接続）
-   ssh -i ~/.ssh/id_ed25519_remote -N -L 13389:127.0.0.1:3389 user@<target-ip>
+   ssh -N -L 13389:127.0.0.1:3389 o25l
    ```

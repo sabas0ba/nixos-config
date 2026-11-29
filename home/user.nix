@@ -95,6 +95,34 @@
         telemetry = "disabled";
       };
     };
+
+    # ローカル LAN 上の自ホストへ短い名前（`ssh o25l` / `ssh e14`）で接続するための設定。
+    # GitHub 用鍵とは分離した id_ed25519_remote のみを明示使用する。
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+      settings = {
+        "*" = {
+          AddKeysToAgent = "no";
+          ControlMaster = "no";
+          HashKnownHosts = false;
+          ServerAliveInterval = 60;
+          ServerAliveCountMax = 3;
+        };
+        "o25l" = {
+          HostName = "o25l.local";
+          User = "user";
+          IdentityFile = "~/.ssh/id_ed25519_remote";
+          IdentitiesOnly = true;
+        };
+        "e14" = {
+          HostName = "e14.local";
+          User = "user";
+          IdentityFile = "~/.ssh/id_ed25519_remote";
+          IdentitiesOnly = true;
+        };
+      };
+    };
   };
 
   # US 配列では JIS の IME 切替キーが無いため、入力ソース自体の切替で英数 ⇄ かなをトグルする。
