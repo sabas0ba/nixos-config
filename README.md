@@ -34,7 +34,7 @@ pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
-docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
+docs/setup.md                    新規ホスト初期導入・ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 ```
 
 ホスト定義は必要なモジュールの `imports` 選択に留め、共通の既定値は `lib.mkDefault` で上書き可能に保つ。
@@ -47,6 +47,9 @@ docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導�
 # 検証（構成評価・nixfmt・statix・deadnix・gitleaks）
 nix flake check
 nix fmt
+
+# 新規ホスト導入前の作業シェル（agy / claude / codex / google-chrome / vim）
+nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 
 # 適用（通常は switch、起動周りやデスクトップ変更時は boot + 再起動）
 sudo nixos-rebuild switch --flake .#o25l
@@ -73,7 +76,7 @@ readlink -f /run/current-system
 ## 文書
 
 - [docs/index.md](docs/index.md) — アーキテクチャ図解・ディレクトリ仕様・流用ガイド（GitHub Pages: `https://sabas0ba.github.io/nixos-config/`）
-- [docs/setup.md](docs/setup.md) — ディスク初期化・Secure Boot / TPM2 の導入および復旧手順
+- [docs/setup.md](docs/setup.md) — 新規ホスト初期導入（clone〜初回適用）・ディスク初期化・Secure Boot / TPM2 の導入および復旧手順
 - [AGENTS.md](AGENTS.md) — coding agent 向けの作業規約
 
 ## ライセンス

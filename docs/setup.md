@@ -1,6 +1,42 @@
 # セットアップ・復旧手順
 
-ホスト初期構築時のディスク初期化、Secure Boot および TPM2 自動解除の手順をまとめる。
+新規ホストの初期導入（`git clone` から初回適用まで）、データ用ディスクの初期化、Secure Boot および TPM2 自動解除の手順をまとめる。
+
+## 新規ホストの初期導入（clone〜初回適用）
+
+NixOS の初期インストール直後（`git` および Flakes 未有効化）の状態から本リポジトリを導入する手順である。
+
+1. リポジトリを取得する（プライベートリポジトリの場合は `nix-shell -p git gh` で一時認証するか、SSH 鍵を登録してから SSH URL で clone する）。
+
+   ```bash
+   mkdir -p ~/repos
+   nix-shell -p git --run 'git clone https://github.com/sabas0ba/nixos-config.git ~/repos/nixos-config'
+   cd ~/repos/nixos-config
+   ```
+
+2. 構成適用前の作業用に `bootstrap` シェルを起動する。`agy`・`claude`・`codex`・`google-chrome-stable`・`vim`・`git`・`gh` および検証ツール一式が `PATH` に入り、`modules/common/telemetry.nix` の環境変数も自動設定される。
+
+   ```bash
+   nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
+   ```
+
+   ※ 単一ツールのみ起動する場合は `nix --extra-experimental-features 'nix-command flakes' run .#<package>`（`antigravity-cli`・`claude-code`・`codex`・`google-chrome`・`vim`）を使用する。
+
+3. 対象ホストの定義を追加する（既存ホストを流用する場合は手順 4 へ進む）。
+   - `/etc/nixos/hardware-configuration.nix` を `hosts/<host>/hardware-configuration.nix` へコピーする。
+   - `hosts/o25l/default.nix` を参考に `hosts/<host>/default.nix` を作成し、必要な `modules/nixos/*` と `networking.hostName`・`system.stateVersion` を記述する。Secure Boot（`secureboot.nix`）は初回起動確認後に追加する。
+   - ディスク暗号化ありでインストールした場合は、`/etc/nixos/configuration.nix` の `boot.initrd.luks.devices` 定義を `hosts/<host>/default.nix` へ転記する。
+   - `flake.nix` の `nixosConfigurations` に `<host> = mkHost "<host>";` を追加する。
+
+4. 検証して初回適用し、再起動する（Flake は git 追跡対象のみを読むため新規ファイルは必ず `git add` する）。
+
+   ```bash
+   git add hosts/<host> flake.nix
+   nix --extra-experimental-features 'nix-command flakes' flake check
+   sudo nixos-rebuild boot --flake .#<host>
+   ```
+
+   再起動後は `git`・Flakes・Home Manager・coding agent 共通規約・グローバル `gitleaks` pre-commit hook がすべて有効になる。
 
 ## データ用ディスクの初期化（o25l）
 
