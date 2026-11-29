@@ -20,8 +20,8 @@ flowchart TB
     nixpkgs["nixpkgs (nixos-26.05)"]
     hm["home-manager (release-26.05)"]
     lanzaboote["lanzaboote (v1.1.0)"]
-    hm -. "follows" .-> nixpkgs
-    lanzaboote -. "follows" .-> nixpkgs
+    hm -.->|follows| nixpkgs
+    lanzaboote -.->|follows| nixpkgs
   end
 
   flake["flake.nix"]
