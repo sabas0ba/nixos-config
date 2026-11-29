@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 {
   programs = {
     # direnv や fzf のシェル統合、および home.sessionVariables の読み込みを有効にする。
@@ -69,6 +69,106 @@
     };
     zellij.enable = true;
     lazygit.enable = true;
+
+    # 2 行プロンプト: ホスト名・sshd 起動中警告・適用中 nixos-config rev・Git 状態を表示する。
+    # 脆弱性（GHSA-679r-jwc5-r5m3）修正済みの digest 固定パッケージ（v1.27.0）を使用する。
+    starship = {
+      enable = true;
+      enableBashIntegration = true;
+      package = pkgs.callPackage ../../pkgs/starship.nix { };
+      settings = {
+        add_newline = false;
+        format = lib.concatStrings [
+          "$username"
+          "$hostname"
+          "\${custom.sshd}"
+          "\${custom.nixos_rev}"
+          "$nix_shell"
+          "$directory"
+          "$git_branch"
+          "$git_status"
+          "$cmd_duration"
+          "$line_break"
+          "$character"
+        ];
+
+        username = {
+          show_always = true;
+          format = "[$user]($style)";
+          style_user = "bold cyan";
+          style_root = "bold red";
+        };
+
+        hostname = {
+          ssh_only = false;
+          ssh_symbol = "(ssh)";
+          format = "[@$hostname$ssh_symbol]($style) ";
+          style = "bold green";
+        };
+
+        directory = {
+          truncation_length = 4;
+          truncate_to_repo = false;
+          format = "[$path]($style)[$read_only]($read_only_style) ";
+          read_only = " [ro]";
+        };
+
+        git_branch = {
+          symbol = "";
+          format = "[\\($branch(:$remote_branch)\\)]($style) ";
+          style = "bold purple";
+        };
+
+        git_status = {
+          format = "([\\[$all_status$ahead_behind\\]]($style) )";
+          style = "bold yellow";
+          conflicted = "=";
+          ahead = "^$count";
+          behind = "v$count";
+          diverged = "^$ahead_count/v$behind_count";
+          untracked = "?";
+          stashed = "$";
+          modified = "*";
+          staged = "+";
+          renamed = "r";
+          deleted = "-";
+        };
+
+        nix_shell = {
+          symbol = "";
+          format = "[\\(nix:$name\\)]($style) ";
+          style = "bold blue";
+        };
+
+        cmd_duration = {
+          min_time = 2000;
+          format = "[$duration]($style) ";
+        };
+
+        character = {
+          success_symbol = "[\\$](bold green)";
+          error_symbol = "[\\$](bold red)";
+        };
+
+        custom = {
+          # オンデマンド sshd の消し忘れ防止: 起動中（active）のときだけ強調表示する。
+          sshd = {
+            command = "echo SSHD:ON";
+            when = "systemctl is-active --quiet sshd";
+            format = "[\\[$output\\]]($style) ";
+            style = "bold red";
+          };
+
+          # 起動中世代に適用された nixos-config の commit hash を常時表示する。
+          nixos_rev = {
+            command = "cat /etc/nixos-config-rev";
+            when = "test -r /etc/nixos-config-rev";
+            format = "[\\[sys:$output\\]]($style) ";
+            style = "dimmed white";
+          };
+        };
+      };
+    };
   };
 
   home.packages = with pkgs; [

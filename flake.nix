@@ -78,6 +78,11 @@
             lanzaboote.nixosModules.lanzaboote
             home-manager.nixosModules.home-manager
             {
+              # 起動中の世代がどの nixos-config コミットから構築されたかを記録する
+              # （シェルプロンプトおよび nixos-version --configuration-revision から参照）。
+              system.configurationRevision = self.rev or self.dirtyRev or null;
+              environment.etc."nixos-config-rev".text = self.shortRev or self.dirtyShortRev or "dirty";
+
               home-manager = {
                 useGlobalPkgs = true;
                 useUserPackages = true;
