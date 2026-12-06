@@ -56,6 +56,9 @@ in
       # 特権グループには属させない。パスワードはリポジトリに置かず、
       # 導入後に `sudo passwd <user>` で設定する（docs/gaming.md）。
       extraGroups = [ ];
+      # WayVR（旧 WlxOverlay-S）: VR 内のデスクトップ表示と playspace mover
+      # （space drag・space rotate）。WiVRn クライアントのアプリ一覧から起動する。
+      packages = [ pkgs.wayvr ];
     };
 
     programs = {

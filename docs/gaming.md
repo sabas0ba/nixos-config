@@ -32,6 +32,7 @@
 | `programs.gamescope` | ゲームを入れ子コンポジタ内で実行する用途 |
 | `services.wivrn` | スタンドアロン VR ヘッドセット（Pico 4 等）への OpenXR 無線ストリーミング。TCP/UDP 9757 を開放する |
 | `gaming.libraryDir` | 専用ユーザのみが読み書きできるライブラリの配置先。o25l では `/scratch/steam` |
+| WayVR | 旧 WlxOverlay-S。VR 内のデスクトップ表示と playspace mover（space drag・space rotate）。専用ユーザにのみ導入する |
 
 ### オプション
 
@@ -91,7 +92,8 @@
    ```
 
 3. ヘッドセットのクライアントで、avahi により公開された o25l を選択して接続する。
-4. エンコーダは既定で Vulkan Video を使う。画質・遅延に問題がある場合は、ホスト側で `gaming.wivrnNvenc = true;` を設定し、NVENC 対応版をビルドする。
+4. WayVR を使う場合は、クライアントのアプリ一覧から WayVR を選択する。space drag・space rotate の割り当ては WayVR Dashboard → Settings → Controls で変更する。
+5. エンコーダは既定で Vulkan Video を使う。画質・遅延に問題がある場合は、ホスト側で `gaming.wivrnNvenc = true;` を設定し、NVENC 対応版をビルドする。
 
 ポート 9757 は全インタフェースで開放される。信頼できない LAN に接続する場合は、ホスト側で `services.wivrn.openFirewall = false;` を設定する。
 
