@@ -10,5 +10,6 @@
     ./communication.nix
     ./dev.nix
     ./remote.nix
+    ./vrcdev.nix
   ];
 }

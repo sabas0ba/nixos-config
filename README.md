@@ -54,6 +54,7 @@ flowchart TB
       sDev["dev.nix (VS Code / AI CLI・アプリ)"]
       sRemote["remote.nix (SSH / RDP / rsync / sshfs)"]
       s3dp["3dp.nix (Bambu Studio)"]
+      sVrc["vrcdev.nix (Unity Hub / ALCOM)"]
     end
   end
 
