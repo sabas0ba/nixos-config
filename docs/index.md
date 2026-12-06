@@ -75,13 +75,14 @@ flowchart LR
     mozc["modules/home/mozc/ (textproto -> config1.db)"]
   end
 
-  subgraph Stacks["modules/home/stacks/（既定有効・ホスト別無効化可）"]
+  subgraph Stacks["modules/home/stacks/（ホスト別に有効・無効を切替可）"]
     browser["browser.nix (stacks.browser.enable)"]
     comm["communication.nix (stacks.communication.enable)"]
     dev["dev.nix (stacks.dev.enable)"]
     remote["remote.nix (stacks.remote.enable)"]
     p3d["3dp.nix (stacks.printing3d.enable)"]
     vrcdev["vrcdev.nix (stacks.vrcdev.enable)"]
+    media["media.nix (stacks.media.enable, 既定無効)"]
   end
 
   subgraph PinnedPkgs["pkgs/*.nix（SRI digest 固定）"]
@@ -114,7 +115,7 @@ flowchart LR
 | `modules/common/telemetry.nix` | telemetry・データ収集無効化の環境変数一覧（単一情報源） | NixOS 側と Home Manager 側の双方から参照する |
 | `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager のルート構成（GNOME 拡張、Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
-| `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`・`stacks/`） | `stacks/` 配下はホスト側で `stacks.{browser,communication,dev,remote,printing3d,vrcdev}.enable = false` として個別に外せる |
+| `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`・`stacks/`） | `stacks/` 配下はホスト側で `stacks.{browser,communication,dev,remote,printing3d,vrcdev}.enable = false` で個別に外せ、既定無効の娯楽系は `stacks.media.enable = true` で追加できる |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
 | `.github/workflows/check.yml` | 検証 CI（公式 Nix tarball の SHA256 検証導入、`nix flake check`、`gitleaks git`） | そのまま流用可能 |
 | `docs/` | 本ドキュメント（GitHub Pages 公開対象）および導入・復旧手順 | `_config.yml` の `title` 等を更新して公開する |

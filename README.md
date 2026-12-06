@@ -50,13 +50,14 @@ flowchart TB
     agents["modules/home/agents/"]
     cli["modules/home/cli.nix (direnv / starship / openssl)"]
     mozc["modules/home/mozc/"]
-    subgraph Stacks["modules/home/stacks/（個別無効化可）"]
+    subgraph Stacks["modules/home/stacks/（個別切替可）"]
       sBrowser["browser.nix (Chrome)"]
       sComm["communication.nix (Discord)"]
       sDev["dev.nix (VS Code / AI CLI・アプリ)"]
       sRemote["remote.nix (SSH / RDP / rsync / sshfs)"]
       s3dp["3dp.nix (Bambu Studio)"]
       sVrc["vrcdev.nix (Unity Hub / ALCOM)"]
+      sMedia["media.nix (Spotify, 既定無効)"]
     end
   end
 
