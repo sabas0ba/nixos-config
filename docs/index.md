@@ -5,6 +5,7 @@
 複数ホストの NixOS 環境を Flakes と Home Manager で宣言的に管理する構成の仕様書である。本ページはディレクトリ構成・モジュール境界・検証とセキュリティ設計をまとめ、本リポジトリの構成を流用・派生する際の参照先として提供する。
 
 - 実機構築・ディスク初期化・Secure Boot / TPM2 の導入および復旧手順は [セットアップ・復旧手順](setup.md) を参照する。
+- 専用ユーザによるゲーム環境（Steam・VRChat・WiVRn）の隔離方針と運用手順は [ゲーム環境](gaming.md) を参照する。
 
 ## 全体アーキテクチャ
 
@@ -49,9 +50,10 @@ flowchart TB
     sb["secureboot.nix (Lanzaboote + TPM2)"]
     virt["virtualisation.nix"]
     nv["nvidia.nix"]
+    gaming["gaming.nix (Steam / WiVRn, 専用ユーザ)"]
   end
 
-  o25l --> base & ssh & desktop & jp & sb & virt & nv
+  o25l --> base & ssh & desktop & jp & sb & virt & nv & gaming
   e14 --> base & ssh & desktop & jp & sb & virt
   minimal --> base & ssh
   vme2e --> base & ssh
@@ -109,7 +111,7 @@ flowchart LR
 | `hosts/<host>/default.nix` | 適用する `modules/nixos/*` の `imports` 選択、`hostName`、`stateVersion`、LUKS / マウント、ホスト固有の上書き | ホストごとに作成する。モジュール本体はここに書かない |
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
 | `modules/common/telemetry.nix` | telemetry・データ収集無効化の環境変数一覧（単一情報源） | NixOS 側と Home Manager 側の双方から参照する |
-| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager のルート構成（GNOME 拡張、Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
 | `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`・`stacks/`） | `stacks/` 配下はホスト側で `stacks.{browser,communication,dev,remote,printing3d}.enable = false` として個別に外せる |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |

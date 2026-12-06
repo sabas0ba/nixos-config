@@ -37,10 +37,12 @@ flowchart TB
   subgraph NixOS["OS モジュール（modules/nixos/）"]
     osCommon["base / desktop/gnome / japanese / secureboot / ssh / virtualisation"]
     nvidia["nvidia.nix"]
+    gaming["gaming.nix (Steam / WiVRn)"]
   end
 
   o25l --> osCommon
   o25l --> nvidia
+  o25l --> gaming
   e14 --> osCommon
 
   subgraph Home["ユーザ構成（Home Manager）"]
@@ -78,7 +80,7 @@ flowchart TB
 |---|---|
 | `flake.nix` / `flake.lock` | 入力の rev 固定、`nixosConfigurations`、`devShells`、`checks` の入口 |
 | `hosts/<host>/` | ホスト固有の `imports` 選択、`hostName`、LUKS / マウント、`hardware-configuration.nix` |
-| `modules/nixos/` | OS モジュール群（`base`・`desktop/gnome`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） |
+| `modules/nixos/` | OS モジュール群（`base`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） |
 | `modules/common/` | NixOS / Home Manager 共通定義（`telemetry.nix`） |
 | `home/user.nix` | Home Manager のルート構成（Git / `gh` / SSH クライアント・GNOME `dconf`・拡張） |
 | `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・用途別 `stacks/`） |
@@ -86,7 +88,7 @@ flowchart TB
 | `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・動的 FW・mDNS・Starship 等） |
 | `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） |
 | `.envrc` | `direnv` 用の `use flake` 定義 |
-| `docs/` | 仕様・図解（[docs/index.md](docs/index.md)）および導入・復旧手順（[docs/setup.md](docs/setup.md)） |
+| `docs/` | 仕様・図解（[docs/index.md](docs/index.md)）および導入・復旧手順（[docs/setup.md](docs/setup.md)）、ゲーム環境の運用手順（[docs/gaming.md](docs/gaming.md)） |
 
 ホスト定義は必要なモジュールの `imports` 選択に留め、共通の既定値は `lib.mkDefault` で上書き可能に保つ。
 
@@ -131,6 +133,7 @@ readlink -f /run/current-system
 
 - [docs/index.md](docs/index.md) — アーキテクチャ図解・ディレクトリ仕様・流用ガイド（GitHub Pages: `https://sabas0ba.github.io/nixos-config/`）
 - [docs/setup.md](docs/setup.md) — 新規ホスト初期導入（clone〜初回適用）・ディスク初期化・Secure Boot / TPM2 の導入および復旧手順
+- [docs/gaming.md](docs/gaming.md) — 専用ユーザによる Steam・VRChat・WiVRn の隔離構成と運用手順
 - [AGENTS.md](AGENTS.md) — coding agent 向けの作業規約
 
 ## ライセンス
