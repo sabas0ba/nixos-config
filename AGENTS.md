@@ -30,6 +30,7 @@ modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアル�
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
 modules/home/stacks/             用途別ソフトウェアスタック（browser・communication・dev・remote・3dp、個別に無効化可能）
 home/user.nix                    home-manager の構成
+pkgs/antigravity.nix             Antigravity アプリ（v2.38.0、agent 管理用デスクトップアプリ）の digest 固定パッケージ
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 pkgs/antigravity-ide.nix         Antigravity IDE（v2.7.0）の digest 固定パッケージ
 pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定 AppImage パッケージ
