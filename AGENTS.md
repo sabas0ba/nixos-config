@@ -20,6 +20,7 @@ hosts/<host>/hardware-configuration.nix
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
+modules/nixos/gaming.nix         Steam・Proton-RTSP・gamescope・WiVRn（専用ユーザで隔離、必要なホストのみ imports）
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）
 modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd（TPM2 前提）
@@ -33,6 +34,7 @@ home/user.nix                    home-manager の構成
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 pkgs/antigravity-ide.nix         Antigravity IDE（v2.7.0）の digest 固定パッケージ
 pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定 AppImage パッケージ
+pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 pkgs/starship.nix                Starship（v1.27.0）の digest 固定パッケージ
@@ -40,6 +42,7 @@ pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケ
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
+docs/gaming.md                   ゲーム環境（専用ユーザ・Steam・VRChat・WiVRn）の隔離方針と運用手順
 .work/                           作業用の一時ファイル置き場（git ignore 対象）
 ```
 
