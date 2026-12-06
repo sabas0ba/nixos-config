@@ -3,8 +3,8 @@
 # 隔離方針: ゲームは専用ユーザ（既定 gamer）の GNOME セッションでのみ実行する。
 #   - 個人データの保護: 主ユーザのホームは homeMode 700（NixOS 既定）のため読めない。
 #     gamer は wheel・networkmanager・docker 等の特権グループに属さない。
-#   - 環境汚染の防止: Steam 本体の自己更新・ランタイム・Proton prefix・セーブデータは
-#     gamer のホームとライブラリディレクトリに閉じる。gamer には home-manager を当てず、
+#   - 環境汚染の防止: Steam 本体の自己更新・ランタイムは gamer のホームに、Proton prefix・
+#     セーブデータはライブラリディレクトリに閉じる。gamer には home-manager を当てず、
 #     ホームは破棄・再作成できる使い捨ての領域として扱う。
 #   - 入力デバイス・PipeWire・クリップボード・XWayland はセッション単位で分離される。
 #     ネットワーク・/tmp・system D-Bus・/nix/store は共有される（読み取りが主）。
@@ -65,7 +65,7 @@ in
         extraCompatPackages = [ protonRtsp ];
       };
       # ゲームの X11 クライアントを gamescope 内の XWayland に閉じ込める用途で使う。
-      gamescope.enable = lib.mkDefault true;
+      gamescope.enable = true;
     };
 
     services.wivrn = {
