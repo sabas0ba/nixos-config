@@ -3,6 +3,7 @@
     ./hardware-configuration.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/desktop/gnome.nix
+    ../../modules/nixos/gaming.nix
     ../../modules/nixos/japanese.nix
     ../../modules/nixos/nvidia.nix
     ../../modules/nixos/secureboot.nix
@@ -43,6 +44,8 @@
       ];
     };
   };
+
+  gaming.libraryDir = "/scratch/steam";
 
   system.stateVersion = "26.05";
 }
