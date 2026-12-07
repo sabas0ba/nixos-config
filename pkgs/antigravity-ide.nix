@@ -79,9 +79,4 @@ let
     };
   };
 in
-basePkg.overrideAttrs (old: {
-  # 旧パッケージ名（`antigravity` コマンド）からも起動できるよう互換 symlink を添える。
-  postInstall = (old.postInstall or "") + ''
-    ln -s antigravity-ide "$out/bin/antigravity"
-  '';
-})
+basePkg
