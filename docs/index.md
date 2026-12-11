@@ -114,7 +114,7 @@ flowchart LR
 | `hosts/<host>/default.nix` | 適用する `modules/nixos/*` の `imports` 選択、`hostName`、`stateVersion`、LUKS / マウント、ホスト固有の上書き | ホストごとに作成する。モジュール本体はここに書かない |
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
 | `modules/common/telemetry.nix` | telemetry・データ収集無効化の環境変数一覧（単一情報源） | NixOS 側と Home Manager 側の双方から参照する |
-| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`（`telemetry` を内包）・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager のルート構成（GNOME 拡張、Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
 | `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`・`stacks/`） | `stacks/` 配下はホスト側で `stacks.{browser,communication,dev,remote,printing3d,vrcdev}.enable = false` で個別に外せ、既定無効の娯楽系は `stacks.media.enable = true` で追加できる |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
@@ -132,7 +132,7 @@ flowchart LR
 
 ### 2. 単一情報源（SSOT）と宣言的バイナリ設定
 
-- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。
+- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/telemetry.nix` の `environment.sessionVariables`、`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。`environment.sessionVariables` は pam_env により GUI アプリ・systemd user service・home-manager を適用しないユーザにも届く。環境変数を参照しない VS Code と Google Chrome は、`modules/nixos/telemetry.nix` が配置する管理ポリシー（`/etc/vscode/policy.json`、`/etc/opt/chrome/policies/managed/extra.json`）で無効化する。
 - **Mozc 設定**: `modules/home/mozc/config.textproto` を人間が読めるテキスト形式で管理し、ビルド時に `pkgs.protobuf` と `ibus-engines.mozc` の `config.proto` から `~/.config/mozc/config1.db` を決定論的に生成する。
 
 ### 3. 検証・サプライチェーン・セキュリティ境界

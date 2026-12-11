@@ -82,7 +82,7 @@ flowchart TB
 |---|---|
 | `flake.nix` / `flake.lock` | 入力の rev 固定、`nixosConfigurations`、`devShells`、`checks` の入口 |
 | `hosts/<host>/` | ホスト固有の `imports` 選択、`hostName`、LUKS / マウント、`hardware-configuration.nix` |
-| `modules/nixos/` | OS モジュール群（`base`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） |
+| `modules/nixos/` | OS モジュール群（`base`（`telemetry` を内包）・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） |
 | `modules/common/` | NixOS / Home Manager 共通定義（`telemetry.nix`） |
 | `home/user.nix` | Home Manager のルート構成（Git / `gh` / SSH クライアント・GNOME `dconf`・拡張） |
 | `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・用途別 `stacks/`） |

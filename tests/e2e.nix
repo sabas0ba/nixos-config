@@ -58,6 +58,8 @@ pkgs.testers.runNixOSTest {
   };
 
   testScript = ''
+    import json
+
     start_all()
     server.wait_for_unit("multi-user.target")
     server.wait_for_unit("firewall.service")
@@ -160,5 +162,16 @@ pkgs.testers.runNixOSTest {
     codex_cfg = server.succeed("cat /etc/codex/config.toml")
     assert 'cli_auth_credentials_store = "keyring"' in codex_cfg
     assert 'DISABLE_TELEMETRY = "1"' in codex_cfg
+
+    # home-manager を適用しない root でも pam_env / set-environment 経由で設定されること。
+    pam_env = server.succeed("cat /etc/pam/environment")
+    assert "DO_NOT_TRACK" in pam_env, f"DO_NOT_TRACK missing in pam env: {pam_env}"
+    root_dnt = server.succeed("bash -lc 'echo $DO_NOT_TRACK'").strip()
+    assert root_dnt == "1", f"unexpected DO_NOT_TRACK for root: {root_dnt!r}"
+
+    vscode_policy = json.loads(server.succeed("cat /etc/vscode/policy.json"))
+    assert vscode_policy["TelemetryLevel"] == "off", f"unexpected VS Code policy: {vscode_policy}"
+    chrome_policy = json.loads(server.succeed("cat /etc/opt/chrome/policies/managed/extra.json"))
+    assert chrome_policy["MetricsReportingEnabled"] is False, f"unexpected Chrome policy: {chrome_policy}"
   '';
 }
