@@ -59,6 +59,7 @@
   nss,
   pango,
   systemd,
+  wayland,
   xdg-utils,
 }:
 stdenv.mkDerivation (finalAttrs: {
@@ -104,11 +105,14 @@ stdenv.mkDerivation (finalAttrs: {
     systemd
   ];
 
-  # dlopen 経由で参照されるため NEEDED に現れない（GPU 描画・keyring・通知）。
+  # dlopen 経由で参照されるため NEEDED に現れない
+  # （GPU 描画・keyring・通知・orca-wayland-clipboard の Wayland / GTK3 bridge）。
   runtimeDependencies = [
+    gtk3
     libglvnd
     libnotify
     libsecret
+    wayland
   ];
 
   unpackPhase = ''
