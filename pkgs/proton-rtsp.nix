@@ -6,7 +6,7 @@
 # 本派生版はその修正を含むため、VRChat 専用の互換ツールとして導入する。
 #
 # 公式 GitHub Releases の tarball を SHA256 digest（GitHub API の asset digest）で
-# 固定して取得し、programs.steam.extraCompatPackages 向けの steamcompattool 出力を作る。
+# 固定して取得し、Steam の compatibilitytools.d 向けの steamcompattool 出力を作る。
 #
 # 更新元（公開後 7 日以上経過した安定版を GitHub Releases で確認する）:
 #   https://github.com/SpookySkeletons/proton-rtsp/releases/tag/proton-rtsp-11.0-20260609-4

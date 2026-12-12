@@ -1,6 +1,6 @@
 # VRChat 向けコンテンツ（アバター・ワールド・VPM パッケージ）開発スタック。
 #
-# ゲーム実行用の専用ユーザ（modules/nixos/gaming.nix）とは分離し、主ユーザに導入する。
+# Steam 実行環境（modules/nixos/gaming.nix の Flatpak サンドボックス）とは分離し、主ユーザに導入する。
 # Unity Editor 本体は Unity Hub が ~/Unity/Hub 配下へ取得するため Nix 管理外となる。
 {
   config,
