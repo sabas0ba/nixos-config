@@ -132,7 +132,7 @@ flowchart LR
 
 ### 2. 単一情報源（SSOT）と宣言的バイナリ設定
 
-- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/telemetry.nix` の `environment.sessionVariables`、`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。`environment.sessionVariables` は pam_env により GUI アプリ・systemd user service・home-manager を適用しないユーザにも届く。環境変数を参照しない VS Code と Google Chrome は、`modules/nixos/telemetry.nix` が配置する管理ポリシー（`/etc/vscode/policy.json`、`/etc/opt/chrome/policies/managed/extra.json`）で無効化する。
+- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/telemetry.nix` の `environment.sessionVariables`、`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。`environment.sessionVariables` は pam_env により GUI アプリ・systemd user service・home-manager を適用しないユーザにも届く。環境変数を参照しない VS Code と Google Chrome は、`modules/nixos/telemetry.nix` が配置する管理ポリシー（`/etc/vscode/policy.json`、`/etc/opt/chrome/policies/managed/extra.json`）で無効化する。pam_env にはユーザ単位の除外が無いため、Claude Code の Remote Control を常用するホストでは `telemetry.excludeVariables = [ "DISABLE_TELEMETRY" "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" ];` でホスト単位に外す（この 2 つは Remote Control が依存する feature flag の評価も止める）。
 - **Mozc 設定**: `modules/home/mozc/config.textproto` を人間が読めるテキスト形式で管理し、ビルド時に `pkgs.protobuf` と `ibus-engines.mozc` の `config.proto` から `~/.config/mozc/config1.db` を決定論的に生成する。
 
 ### 3. 検証・サプライチェーン・セキュリティ境界

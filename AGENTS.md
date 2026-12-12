@@ -19,7 +19,7 @@ hosts/<host>/default.nix         imports の選択、hostName、stateVersion、L
 hosts/<host>/hardware-configuration.nix
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）
-modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の環境変数、VS Code・Chrome の管理ポリシー。base.nix が imports）
+modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の環境変数、VS Code・Chrome の管理ポリシー、ホスト単位の除外 option telemetry.excludeVariables。base.nix が imports）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
 modules/nixos/gaming.nix         Steam・Proton-RTSP・gamescope・WiVRn（専用ユーザで隔離、必要なホストのみ imports）
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
