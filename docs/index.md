@@ -86,7 +86,7 @@ flowchart LR
   end
 
   subgraph PinnedPkgs["pkgs/*.nix（SRI digest 固定）"]
-    starship["pkgs/starship.nix (v1.27.0)"]
+    starship["pkgs/starship.nix (v1.28.0)"]
     agapp["pkgs/antigravity.nix (v2.38.0)"]
     agy["pkgs/antigravity-cli.nix"]
     agide["pkgs/antigravity-ide.nix (v2.7.0)"]

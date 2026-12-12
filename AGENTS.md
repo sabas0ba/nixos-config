@@ -38,7 +38,7 @@ pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定
 pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
-pkgs/starship.nix                Starship（v1.27.0）の digest 固定パッケージ
+pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケージ
 pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケージ
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
