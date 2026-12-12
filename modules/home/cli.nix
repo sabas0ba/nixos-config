@@ -71,7 +71,7 @@
     lazygit.enable = true;
 
     # 2 行プロンプト: ホスト名・sshd 起動中警告・適用中 nixos-config rev・Git 状態を表示する。
-    # 脆弱性（GHSA-679r-jwc5-r5m3）修正済みの digest 固定パッケージ（v1.27.0）を使用する。
+    # 既知の脆弱性を修正済みの digest 固定パッケージ（v1.28.0、詳細は pkgs/starship.nix）を使用する。
     starship = {
       enable = true;
       enableBashIntegration = true;
