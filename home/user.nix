@@ -9,6 +9,7 @@
     ../modules/home/agents
     ../modules/home/cli.nix
     ../modules/home/mozc
+    ../modules/home/orca
     ../modules/home/stacks
   ];
 
