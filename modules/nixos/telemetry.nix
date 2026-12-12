@@ -3,7 +3,7 @@
 # 環境変数の一覧は modules/common/telemetry.nix を単一情報源とする。
 # home.sessionVariables はシェルが hm-session-vars.sh を読み込む場合にのみ反映され、
 # GNOME から起動した GUI アプリ、systemd user service、home-manager を適用しない
-# ユーザ（modules/nixos/gaming.nix の専用ユーザ）には届かない。
+# ユーザには届かない。
 # environment.sessionVariables は pam_env によりログイン時（GDM、SSH、TTY、
 # systemd --user の PAM サービス systemd-user）に設定されるため、これらにも適用される。
 #

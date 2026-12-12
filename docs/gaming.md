@@ -1,60 +1,76 @@
 # ゲーム環境（Steam・VRChat・WiVRn）
 
-`modules/nixos/gaming.nix` による Steam・VRChat・WiVRn の構成仕様と運用手順をまとめる（現在は `o25l` のみ有効）。
+`modules/nixos/gaming.nix` による Steam（Flatpak）・VRChat・WiVRn の構成仕様と運用手順をまとめる（現在は `o25l` のみ有効）。
 
 ## 隔離方針
 
-ゲームは専用ユーザ（既定 `gamer`）の GNOME セッションでのみ実行し、個人データの保護（主ユーザのホーム読み取り遮断）と環境汚染の防止（Steam 本体・Proton prefix の閉じ込め）を図る。専用ユーザには Home Manager を適用せず、ホームは破棄・再作成可能な領域として扱う。
+Steam は Flatpak 版（`com.valvesoftware.Steam`）へ一本化し、主ユーザのセッションからユーザ切り替えなしで利用する。Home Manager で権限 override（`~/.local/share/flatpak/overrides/com.valvesoftware.Steam`）を宣言的に固定し、個人データの保護と環境汚染の防止を図る。
 
 | 対象 | 扱い |
 |---|---|
-| 主ユーザのホーム | `homeMode = "700"`（NixOS 既定）により参照不可 |
-| 特権グループ | `gamer` は `wheel`・`networkmanager`・`kvm` 等に非所属 |
-| 入力デバイス・PipeWire・クリップボード・XWayland | セッション単位で分離 |
-| WiVRn サーバ | `gamer` セッションでのみ起動（`ConditionUser`） |
-| ネットワーク・`/tmp`・system D-Bus・`/nix/store` | 共有（読み取りが主） |
+| 主ユーザのホーム・XDG 各ディレクトリ | `!home` および `!xdg-*` によりマウント名前空間から遮断 |
+| OS keyring（Secret Service） | `org.freedesktop.secrets=none` により D-Bus 経由のアクセスを遮断 |
+| Steam 本体・ランタイム | `~/.var/app/com.valvesoftware.Steam` に閉じる |
+| ゲームライブラリ | `gaming.libraryDir`（`o25l` は `/scratch/steam`）のみ `rw` で許可 |
+| WiVRn 連携 | `xdg-run/wivrn`・`xdg-config/openxr:ro`・`xdg-config/openvr:ro` を許可 |
+| `/nix/store` | `ro` で許可（Proton-RTSP および WiVRn OpenXR ランタイムの参照用） |
+| WiVRn サーバ | `gaming.user` セッションでのみ起動（`ConditionUser`） |
+| ネットワーク・`/tmp`・PipeWire・Wayland / XWayland | ホスト（主ユーザセッション）と共有 |
 
-カーネルは共有するため VM と同等の隔離ではない。より強い隔離が必要な場合は GPU パススルー VM を検討する。
+カーネル・ネットワーク・XWayland は共有するため VM と同等の隔離ではない。より強い隔離が必要な場合は GPU パススルー VM や物理分離を検討する。Steam 内のブラウザでは個人・業務アカウントにログインしない運用とし、Steam Guard（2FA）を有効化する。
 
 ## 構成要素・オプション
 
 | 要素 | 内容 |
 |---|---|
-| `programs.steam` | Steam（FHS 環境、32 bit グラフィックスライブラリ含む） |
-| `pkgs/proton-rtsp.nix` | VRChat 動画プレーヤ（AVPro）向け Media Foundation 修正版 Proton（`extraCompatPackages`） |
+| `services.flatpak` | Flatpak 実行基盤（`com.valvesoftware.Steam` は Flathub から `--user` で導入） |
+| `hardware.steam-hardware` | コントローラ・VR デバイス向け udev ルール |
+| Flatpak override | `~/.local/share/flatpak/overrides/com.valvesoftware.Steam` を Home Manager で宣言的配置 |
+| `pkgs/proton-rtsp.nix` | VRChat 動画プレーヤ（AVPro）向け Media Foundation 修正版 Proton（`compatibilitytools.d` へ symlink 配置） |
 | `programs.gamescope` | 入れ子コンポジタ実行用 |
 | `services.wivrn` | スタンドアロン VR ヘッドセット向け OpenXR 無線ストリーミング（TCP/UDP 9757 開放） |
-| `gaming.libraryDir` | 専用ユーザ専用のライブラリ配置先（o25l は `/scratch/steam`） |
-| WayVR | 旧 WlxOverlay-S。VR 内デスクトップ表示と space drag / rotate（専用ユーザのみ導入） |
+| `gaming.libraryDir` | Steam ライブラリの配置先（`o25l` は `/scratch/steam`） |
+| WayVR | 旧 WlxOverlay-S。VR 内デスクトップ表示と space drag / rotate |
 
 | オプション | 既定値 | 説明 |
 |---|---|---|
-| `gaming.user` | `"gamer"` | 専用ユーザ名 |
+| `gaming.user` | `"user"` | Steam（Flatpak）・WiVRn を利用するユーザ名 |
 | `gaming.libraryDir` | `null` | ライブラリ配置先（マウント後に `0700` で作成） |
 | `gaming.wivrnNvenc` | `false` | WiVRn を CUDA（NVENC）対応でビルド（既定の Vulkan Video で不足する場合のみ。CUDA は unfree のためソースビルド） |
 
 ## 初回導入
 
-1. デスクトップ関連の変更を含むため `boot` で適用して再起動する。
+1. デスクトップ・Flatpak 関連の変更を含むため `boot` で適用して再起動する。
 
    ```bash
    sudo nixos-rebuild boot --flake .#o25l
    ```
 
-2. 専用ユーザのパスワードを設定する（リポジトリには置かない）。
+2. Flathub リモートをユーザ単位で登録し、Flatpak 版 Steam を導入する。
 
    ```bash
-   sudo passwd gamer
+   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+   flatpak install --user flathub com.valvesoftware.Steam
    ```
 
-3. `gamer` が `/scratch/steam` へ到達できることを確認する（`/scratch` に他ユーザの実行権 `x` が必要）。
+3. 権限 override とライブラリディレクトリを確認する。
 
    ```bash
+   flatpak override --user --show com.valvesoftware.Steam
    ls -ld /scratch /scratch/steam
    systemctl status gaming-library.service
    ```
 
-4. GDM で `gamer` にログインして Steam を起動し、「設定 → ストレージ」で `/scratch/steam` を既定ライブラリに設定する。
+4. Steam を起動し、「設定 → ストレージ」で `/scratch/steam` を既定ライブラリに設定する。
+
+## 旧専用ユーザ（`gamer`）構成からの移行
+
+以前の `gamer` ユーザ分離構成から移行する場合は、再起動後に `/scratch/steam` の所有権を主ユーザへ変更し、不要になった `/home/gamer` を削除する。
+
+```bash
+sudo chown -R user:users /scratch/steam
+sudo rm -rf /home/gamer
+```
 
 ## VRChat
 
@@ -63,18 +79,17 @@
 3. VR で起動する場合は起動オプションに以下を設定する。
 
    ```text
-   PRESSURE_VESSEL_FILESYSTEMS_RW=$XDG_RUNTIME_DIR/wivrn/comp_ipc %command%
+   PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 PRESSURE_VESSEL_FILESYSTEMS_RW=$XDG_RUNTIME_DIR/wivrn %command%
    ```
 
 ### 既知の事象
 
 - **Easy Anti-Cheat エラー**: Proton prefix（`<ライブラリ>/steamapps/compatdata/438100`）を退避し、Steam に再生成させる。
-- **Unity Build & Test**: ローカルの VRChat クライアントを起動するためユーザ分離と両立しない。アップロード後に `gamer` 側で確認する。
 
 ## WiVRn（Pico 4）
 
 1. ヘッドセットにサーバと同じ版の WiVRn クライアントを導入する（サーバ版は `wivrn-server --version` で確認）。
-2. `gamer` でログインするとユーザサービス `wivrn.service` が起動する。
+2. ログインするとユーザサービス `wivrn.service` が起動する。
 
    ```bash
    systemctl --user status wivrn.service
@@ -88,14 +103,13 @@
 
 ## 環境の初期化
 
-Steam クライアントの状態を作り直す場合は、`gamer` をログアウトした状態でホームを再作成する（ホームは system activation 時のみ作成されるため手動で作り直す）。
+Steam クライアントの状態を作り直す場合は、Steam を終了した状態で Flatpak のデータ領域を削除する。
 
 ```bash
-sudo rm -rf /home/gamer
-sudo install -d -m 0700 -o gamer -g users /home/gamer
+rm -rf ~/.var/app/com.valvesoftware.Steam
 ```
 
-ライブラリ（`/scratch/steam`）は残るためゲームの再ダウンロードは不要である。ゲーム単位で Proton prefix（セーブデータ含む）を作り直す場合は `<ライブラリ>/steamapps/compatdata/<appid>` を削除する。
+削除後は `nixos-rebuild switch`（または Home Manager の再適用）を実行し、`compatibilitytools.d` 内の `proton-rtsp` シンボリックリンクを再配置する。ライブラリ（`/scratch/steam`）は残るためゲームの再ダウンロードは不要である。ゲーム単位で Proton prefix（セーブデータ含む）を作り直す場合は `<ライブラリ>/steamapps/compatdata/<appid>` を削除する。
 
 ## Proton-RTSP の更新
 

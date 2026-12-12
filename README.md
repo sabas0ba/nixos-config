@@ -53,7 +53,7 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 
 | ホスト | 機種 | 構成の特徴 |
 |---|---|---|
-| `o25l` | HP OMEN 25L（RTX 2070 SUPER） | Secure Boot + TPM2、NVIDIA、データ盤（`/scratch`, `/archive`）、ゲーム環境（`gamer`） |
+| `o25l` | HP OMEN 25L（RTX 2070 SUPER） | Secure Boot + TPM2、NVIDIA、データ盤（`/scratch`, `/archive`）、ゲーム環境（Flatpak Steam・WiVRn） |
 | `e14` | ThinkPad E14 Gen 5 | Secure Boot + TPM2、Goodix 指紋認証、電源管理 |
 
 ## ディレクトリ概要
@@ -76,7 +76,7 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 
 - [docs/index.md](docs/index.md) — アーキテクチャ・モジュール仕様・セキュリティ設計・流用ガイド（GitHub Pages: `https://sabas0ba.github.io/nixos-config/`）
 - [docs/setup.md](docs/setup.md) — 新規ホスト導入・ディスク初期化・Secure Boot / TPM2・オンデマンド SSH / RDP
-- [docs/gaming.md](docs/gaming.md) — 専用ユーザによる Steam・VRChat・WiVRn の隔離構成と運用
+- [docs/gaming.md](docs/gaming.md) — Flatpak による Steam・VRChat・WiVRn の隔離構成と運用
 - [docs/vm.md](docs/vm.md) — VM・コンテナによる手元検証の手順と再現範囲
 - [AGENTS.md](AGENTS.md) — coding agent 向けの作業規約
 

@@ -7,7 +7,7 @@
 | ドキュメント | 内容 |
 |---|---|
 | [setup.md](setup.md) | 新規ホスト導入・データディスク初期化・Secure Boot / TPM2 導入および復旧・オンデマンド SSH / RDP |
-| [gaming.md](gaming.md) | 専用ユーザによるゲーム環境（Steam・VRChat・WiVRn）の隔離仕様と運用手順 |
+| [gaming.md](gaming.md) | Flatpak によるゲーム環境（Steam・VRChat・WiVRn）の隔離仕様と運用手順 |
 | [vm.md](vm.md) | 実機適用前のホスト VM・ユーザ環境コンテナによる手元検証 |
 
 ## 全体アーキテクチャ
