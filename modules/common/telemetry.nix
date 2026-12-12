@@ -35,6 +35,11 @@
   # Copilot CLI は使用しない前提で offline mode とし、telemetry 送信を抑止する。
   COPILOT_OFFLINE = "true";
 
+  # --- Orca（stablyai/orca） -------------------------------------------------
+  # https://github.com/stablyai/orca/blob/v1.4.290/docs/site/content/docs/telemetry.mdx
+  # DO_NOT_TRACK と同じ扱いの Orca 固有の停止スイッチ。診断 bundle の upload も止まる。
+  ORCA_TELEMETRY_DISABLED = "1";
+
   # --- 共通 -------------------------------------------------------------------
   # 個別指定が無いツールに対する補完的な opt-out 慣習。
   DO_NOT_TRACK = "1";

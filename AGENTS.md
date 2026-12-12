@@ -40,6 +40,7 @@ pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定
 pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
+pkgs/orca.nix                    Orca（v1.4.290、stablyai/orca の agent 並行運用 IDE）の digest 固定 deb パッケージ
 pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケージ
 pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケージ
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）

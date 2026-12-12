@@ -93,6 +93,7 @@ flowchart LR
     agide["pkgs/antigravity-ide.nix (v2.7.0)"]
     cdesk["pkgs/claude-desktop.nix"]
     ccode["pkgs/claude-code.nix"]
+    orca["pkgs/orca.nix (v1.4.290)"]
     vscode["pkgs/vscode.nix (v1.147.0)"]
     bambu["pkgs/bambu-studio.nix (v02.09.01.70)"]
   end
@@ -100,7 +101,7 @@ flowchart LR
   user --> Core
   user --> Stacks
   cli --> starship
-  dev --> agapp & agy & agide & cdesk & ccode & vscode
+  dev --> agapp & agy & agide & cdesk & ccode & orca & vscode
   p3d --> bambu
 
   ssot["modules/common/telemetry.nix"]
@@ -133,7 +134,7 @@ flowchart LR
 
 ### 2. 単一情報源（SSOT）と宣言的バイナリ設定
 
-- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/telemetry.nix` の `environment.sessionVariables`、`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。`environment.sessionVariables` は pam_env により GUI アプリ・systemd user service・home-manager を適用しないユーザにも届く。環境変数を参照しない VS Code と Google Chrome は、`modules/nixos/telemetry.nix` が配置する管理ポリシー（`/etc/vscode/policy.json`、`/etc/opt/chrome/policies/managed/extra.json`）で無効化する。pam_env にはユーザ単位の除外が無いため、Claude Code の Remote Control を常用するホストでは `telemetry.excludeVariables = [ "DISABLE_TELEMETRY" "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" ];` でホスト単位に外す（この 2 つは Remote Control が依存する feature flag の評価も止める）。
+- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/telemetry.nix` の `environment.sessionVariables`、`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。`environment.sessionVariables` は pam_env により GUI アプリ・systemd user service・home-manager を適用しないユーザにも届く。環境変数を参照しない VS Code と Google Chrome は、`modules/nixos/telemetry.nix` が配置する管理ポリシー（`/etc/vscode/policy.json`、`/etc/opt/chrome/policies/managed/extra.json`）で無効化する。Orca は環境変数（`DO_NOT_TRACK`、`ORCA_TELEMETRY_DISABLED`）を `pkgs/orca.nix` の起動 wrapper でも強制し、加えて `/etc/orca/managed-policy.json` の `disableTelemetry` で無効化する。pam_env にはユーザ単位の除外が無いため、Claude Code の Remote Control を常用するホストでは `telemetry.excludeVariables = [ "DISABLE_TELEMETRY" "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" ];` でホスト単位に外す（この 2 つは Remote Control が依存する feature flag の評価も止める）。
 - **Mozc 設定**: `modules/home/mozc/config.textproto` を人間が読めるテキスト形式で管理し、ビルド時に `pkgs.protobuf` と `ibus-engines.mozc` の `config.proto` から `~/.config/mozc/config1.db` を決定論的に生成する。
 
 ### 3. 検証・サプライチェーン・セキュリティ境界

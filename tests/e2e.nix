@@ -173,5 +173,13 @@ pkgs.testers.runNixOSTest {
     assert vscode_policy["TelemetryLevel"] == "off", f"unexpected VS Code policy: {vscode_policy}"
     chrome_policy = json.loads(server.succeed("cat /etc/opt/chrome/policies/managed/extra.json"))
     assert chrome_policy["MetricsReportingEnabled"] is False, f"unexpected Chrome policy: {chrome_policy}"
+
+    # Orca は symlink・root 以外の所有・group/world 書き込み可を不正とみなし起動を止める。
+    orca_policy_path = "/etc/orca/managed-policy.json"
+    server.succeed(f"test -f {orca_policy_path} && test ! -L {orca_policy_path}")
+    orca_policy_stat = server.succeed(f"stat -c '%u %a' {orca_policy_path}").strip()
+    assert orca_policy_stat == "0 644", f"unexpected Orca policy owner/mode: {orca_policy_stat}"
+    orca_policy = json.loads(server.succeed(f"cat {orca_policy_path}"))
+    assert orca_policy == {"disableTelemetry": True}, f"unexpected Orca policy: {orca_policy}"
   '';
 }
