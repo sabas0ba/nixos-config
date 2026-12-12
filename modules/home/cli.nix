@@ -172,11 +172,13 @@
   };
 
   home.packages = with pkgs; [
-    # 検索・テキスト処理・圧縮・HTTP
+    # 検索・テキスト・バイナリ処理・圧縮・HTTP
     ripgrep
     fd
     jq
     yq-go
+    fq
+    hexyl
     tree
     curl
     wget
