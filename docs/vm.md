@@ -16,7 +16,10 @@ nix run .#vm-o25l
 ```
 
 - `virtualisation.vmVariant`（`modules/nixos/vm-variant.nix`）により、同じホスト構成から QEMU VM を生成する。実機へ適用する `system.build.toplevel` は変化しない。
-- VM の状態（`/home` 等）は `.work/vm/<host>.qcow2` に保存され、再起動後も残る。初期状態に戻す場合はこのファイルを削除する。保存先は環境変数 `NIX_DISK_IMAGE` で変更できる。
+- VM の状態（`/home` 等）はディスクイメージに保存され、再起動後も残る。初期状態に戻す場合はこのファイルを削除する。保存先は次の順に決まる。
+  1. 環境変数 `NIX_DISK_IMAGE` が設定されていればそのパス。
+  2. 本リポジトリ内（サブディレクトリを含む）で実行した場合は、リポジトリのルートの `.work/vm/<host>.qcow2`。
+  3. それ以外（リポジトリ外や flake 参照での実行）は `${XDG_STATE_HOME:-~/.local/state}/nixos-config/vm/<host>.qcow2`。
 - `/nix/store` はホストと共有するため、VM のビルドは実機用ビルドとほぼ同じ取得・ビルドで済む。
 - 主ユーザ `user` で GNOME とシリアルコンソールに自動ログインする。リポジトリにパスワードを置かないため、VM に限り wheel の `sudo` をパスワード不要にしている。
 - ゲストの 22 番ポートをホストの `127.0.0.1:2222` へ転送する。オンデマンド sshd は VM 内で `sudo systemctl start sshd` を実行してから、`ssh -p 2222 user@127.0.0.1` で接続する（認証は `modules/nixos/ssh.nix` の公開鍵）。

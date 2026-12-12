@@ -110,8 +110,19 @@
           vm = self.nixosConfigurations.${host}.config.system.build.vm;
           runner = pkgs.writeShellApplication {
             name = "vm-${host}";
+            runtimeInputs = [ pkgs.git ];
+            # 既定のディスク保存先は、本リポジトリ内で実行した場合はルートの .work/vm/、
+            # それ以外（リポジトリ外・flake 参照での実行）は XDG state ディレクトリとする。
+            # 実行ディレクトリへの相対パスにすると、実行場所ごとに .work/ が作られるため。
             text = ''
-              : "''${NIX_DISK_IMAGE:=.work/vm/${host}.qcow2}"
+              if [ -z "''${NIX_DISK_IMAGE:-}" ]; then
+                top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+                if [ -n "$top" ] && [ -f "$top/flake.nix" ] && [ -d "$top/hosts/${host}" ]; then
+                  NIX_DISK_IMAGE="$top/.work/vm/${host}.qcow2"
+                else
+                  NIX_DISK_IMAGE="''${XDG_STATE_HOME:-$HOME/.local/state}/nixos-config/vm/${host}.qcow2"
+                fi
+              fi
               mkdir -p "$(dirname "$NIX_DISK_IMAGE")"
               export NIX_DISK_IMAGE
               exec ${vm}/bin/run-${host}-vm "$@"
