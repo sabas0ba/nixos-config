@@ -93,6 +93,15 @@
             }
           ];
         };
+      # home/user.nix を standalone の home-manager で評価した、コンテナ検証用の構成。
+      homeContainer = home-manager.lib.homeManagerConfiguration {
+        inherit pkgs;
+        modules = [
+          ./home/user.nix
+          ./container/home.nix
+        ];
+      };
+
       # 実ホスト構成の VM（modules/nixos/vm-variant.nix）を起動する app。
       # VM の状態ディスクは既定でリポジトリの .work/vm/ に置き、リポジトリ外を汚さない。
       mkVmApp =
@@ -149,6 +158,12 @@
         inherit (unfreePkgs) codex google-chrome vim;
         vm-e2e = import ./tests/e2e.nix {
           inherit pkgs home-manager;
+        };
+        # home/user.nix のユーザ環境を試す OCI イメージ（container/image.nix）。
+        # `./result | docker load` で読み込む。
+        container-home = import ./container/image.nix {
+          inherit pkgs;
+          home = homeContainer;
         };
       };
 
