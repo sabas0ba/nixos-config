@@ -1,6 +1,7 @@
 # coding agent および開発ツールの telemetry・データ収集を無効化する環境変数。
 #
 # 本ファイルが単一情報源であり、次の経路から参照する。
+#   - modules/nixos/telemetry.nix      environment.sessionVariables（pam_env、全ユーザ・GUI・systemd --user）
 #   - modules/home/agents/default.nix  home.sessionVariables および ~/.claude/settings.json
 #   - modules/nixos/base.nix           /etc/codex/config.toml ([shell_environment_policy.set])
 #   - flake.nix                        devShells.bootstrap の環境変数

@@ -9,6 +9,9 @@ let
   tomlFormat = pkgs.formats.toml { };
 in
 {
+  # 全ホスト・全ユーザ・GUI セッションへの telemetry 無効化（環境変数と管理ポリシー）。
+  imports = [ ./telemetry.nix ];
+
   nix = {
     settings = {
       experimental-features = [

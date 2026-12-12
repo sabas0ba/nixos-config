@@ -233,6 +233,29 @@
         eval-minimal = pkgs.runCommand "check-eval-minimal" { } ''
           printf '%s\n' ${nixpkgs.lib.escapeShellArg (builtins.unsafeDiscardStringContext minimalHost.config.system.build.toplevel.drvPath)} > "$out"
         '';
+
+        # telemetry.excludeVariables で指定した変数だけが pam_env から外れることを評価レベルで検証する。
+        eval-telemetry-exclude =
+          let
+            excluded = [
+              "DISABLE_TELEMETRY"
+              "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"
+            ];
+            host = minimalHost.extendModules {
+              modules = [ { telemetry.excludeVariables = excluded; } ];
+            };
+            vars = host.config.environment.sessionVariables;
+            pamEnv = host.config.environment.etc."pam/environment".text;
+            ok =
+              builtins.all (n: !(vars ? ${n}) && !(nixpkgs.lib.hasInfix n pamEnv)) excluded
+              && vars.DO_NOT_TRACK == "1"
+              && minimalHost.config.environment.sessionVariables.DISABLE_TELEMETRY == "1";
+          in
+          assert nixpkgs.lib.assertMsg ok
+            "telemetry.excludeVariables が environment.sessionVariables に反映されていない";
+          pkgs.runCommand "check-eval-telemetry-exclude" { } ''
+            touch "$out"
+          '';
       };
     };
 }
