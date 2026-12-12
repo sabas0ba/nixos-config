@@ -118,6 +118,14 @@ nixos-rebuild list-generations | head -n 5
 readlink -f /run/current-system
 ```
 
+実機へ適用する前に、ホスト構成を VM で、ユーザ環境をコンテナで起動して確かめられる（[docs/vm.md](docs/vm.md)）。
+
+```bash
+nix run .#vm-e14                    # ホスト構成を QEMU VM で起動する（状態は .work/vm/ に保存）
+nix build .#container-home && ./result | docker load
+docker run --rm -it nixos-config-home:latest
+```
+
 `switch` と `boot` の使い分けは以下の通りである。
 
 - `switch`: パッケージ、Home Manager 設定、一般サービス・timer、`nix.settings` の変更（即時反映）。
