@@ -30,10 +30,15 @@ in
     };
   };
 
-  # btrfs ファイルシステムが存在するホストでのみ既定有効化する（ext4 ホストや VM での assertion 失敗を防ぐ）。
-  services.btrfs.autoScrub = {
-    enable = lib.mkDefault (lib.any (fs: fs.fsType == "btrfs") (lib.attrValues config.fileSystems));
-    interval = lib.mkDefault "monthly";
+  services = {
+    # btrfs ファイルシステムが存在するホストでのみ既定有効化する（ext4 ホストや VM での assertion 失敗を防ぐ）。
+    btrfs.autoScrub = {
+      enable = lib.mkDefault (lib.any (fs: fs.fsType == "btrfs") (lib.attrValues config.fileSystems));
+      interval = lib.mkDefault "monthly";
+    };
+
+    # YubiKey（PIV・OpenPGP・age-plugin-yubikey 等）向けのスマートカードデーモン。
+    pcscd.enable = lib.mkDefault true;
   };
   boot.loader = {
     systemd-boot.enable = true;
