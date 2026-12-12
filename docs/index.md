@@ -1,24 +1,26 @@
-# nixos-config Architecture & Reuse Guide
+# nixos-config Architecture & Specification
 
 [![Check](https://github.com/sabas0ba/nixos-config/actions/workflows/check.yml/badge.svg)](https://github.com/sabas0ba/nixos-config/actions/workflows/check.yml)
 
-複数ホストの NixOS 環境を Flakes と Home Manager で宣言的に管理する構成の仕様書である。本ページはディレクトリ構成・モジュール境界・検証とセキュリティ設計をまとめ、本リポジトリの構成を流用・派生する際の参照先として提供する。
+複数ホストの NixOS 環境を Flakes と Home Manager で宣言的に管理する構成の仕様書である。ディレクトリ構成・モジュール境界・オプション仕様・セキュリティ設計・流用手順をまとめる。
 
-- 実機構築・ディスク初期化・Secure Boot / TPM2 の導入および復旧手順は [セットアップ・復旧手順](setup.md) を参照する。
-- 専用ユーザによるゲーム環境（Steam・VRChat・WiVRn）の隔離方針と運用手順は [ゲーム環境](gaming.md) を参照する。
-- 実機へ適用する前に VM・コンテナで構成を起動して確かめる手順は [VM・コンテナによる手元検証](vm.md) を参照する。
+| ドキュメント | 内容 |
+|---|---|
+| [setup.md](setup.md) | 新規ホスト導入・データディスク初期化・Secure Boot / TPM2 導入および復旧・オンデマンド SSH / RDP |
+| [gaming.md](gaming.md) | 専用ユーザによるゲーム環境（Steam・VRChat・WiVRn）の隔離仕様と運用手順 |
+| [vm.md](vm.md) | 実機適用前のホスト VM・ユーザ環境コンテナによる手元検証 |
 
 ## 全体アーキテクチャ
 
 ![nixos-config Architecture](assets/architecture.svg)
 
-`flake.nix` を単一の入口とし、全入力（`nixpkgs`・`home-manager`・`lanzaboote`）を commit SHA で固定した上で、`mkHost` 関数から各ホストの `nixosConfigurations.<host>` を生成する。
+`flake.nix` を単一の入口とし、全入力（`nixpkgs`・`home-manager`・`lanzaboote`）を `flake.lock` の commit SHA で固定したうえで、`mkHost` 関数から各ホストの `nixosConfigurations.<host>` を生成する。
 
-### モジュール依存関係（Flake・ホスト・OS 層）
+### OS 層と評価ターゲット
 
 ```mermaid
 flowchart TB
-  subgraph Inputs["Flake Inputs（flake.lock で rev 固定）"]
+  subgraph Inputs["Flake Inputs（rev 固定）"]
     nixpkgs["nixpkgs (nixos-26.05)"]
     hm["home-manager (release-26.05)"]
     lanzaboote["lanzaboote (v1.1.0)"]
@@ -32,26 +34,22 @@ flowchart TB
   subgraph Targets["評価ターゲット"]
     o25l["nixosConfigurations.o25l"]
     e14["nixosConfigurations.e14"]
-    minimal["checks.eval-minimal (最小ヘッドレス検証)"]
-    vme2e["packages.vm-e2e (tests/e2e.nix)"]
-    devshell["devShells.default / bootstrap (.envrc)"]
+    minimal["checks.eval-minimal"]
+    vme2e["packages.vm-e2e"]
+    devshell["devShells.default / bootstrap"]
   end
 
-  flake --> o25l
-  flake --> e14
-  flake --> minimal
-  flake --> vme2e
-  flake --> devshell
+  flake --> o25l & e14 & minimal & vme2e & devshell
 
   subgraph NixOSMods["modules/nixos/（lib.mkDefault ベース）"]
-    base["base.nix"]
-    ssh["ssh.nix (オンデマンド sshd + 動的 FW)"]
+    base["base.nix (+ telemetry.nix)"]
+    ssh["ssh.nix"]
     desktop["desktop/gnome.nix"]
     jp["japanese.nix"]
-    sb["secureboot.nix (Lanzaboote + TPM2)"]
+    sb["secureboot.nix"]
     virt["virtualisation.nix"]
     nv["nvidia.nix"]
-    gaming["gaming.nix (Steam / WiVRn, 専用ユーザ)"]
+    gaming["gaming.nix"]
   end
 
   o25l --> base & ssh & desktop & jp & sb & virt & nv & gaming
@@ -60,49 +58,36 @@ flowchart TB
   vme2e --> base & ssh
 
   ssot["modules/common/telemetry.nix (SSOT)"]
-  ssot -.-> base
-  ssot -.-> devshell
+  ssot -.-> base & devshell
 ```
 
-### Home Manager とソフトウェアスタックの依存関係
+### Home Manager とソフトウェアスタック
 
 ```mermaid
 flowchart LR
-  user["home/user.nix (Git / gh / SSH / GNOME dconf)"]
+  user["home/user.nix"]
 
   subgraph Core["基盤モジュール"]
-    agents["modules/home/agents/ (共通規約・deny 設定)"]
-    cli["modules/home/cli.nix (bash / vim / tmux / direnv / openssl)"]
-    mozc["modules/home/mozc/ (textproto -> config1.db)"]
+    agents["modules/home/agents/"]
+    cli["modules/home/cli.nix"]
+    mozc["modules/home/mozc/"]
+    orcaCfg["modules/home/orca/"]
   end
 
-  subgraph Stacks["modules/home/stacks/（ホスト別に有効・無効を切替可）"]
-    browser["browser.nix (stacks.browser.enable)"]
-    comm["communication.nix (stacks.communication.enable)"]
-    dev["dev.nix (stacks.dev.enable)"]
-    remote["remote.nix (stacks.remote.enable)"]
-    p3d["3dp.nix (stacks.printing3d.enable)"]
-    vrcdev["vrcdev.nix (stacks.vrcdev.enable)"]
-    media["media.nix (stacks.media.enable, 既定無効)"]
+  subgraph Stacks["modules/home/stacks/（個別切替可）"]
+    browser["browser.nix"]
+    comm["communication.nix"]
+    dev["dev.nix"]
+    remote["remote.nix"]
+    p3d["3dp.nix"]
+    vrcdev["vrcdev.nix"]
+    media["media.nix (既定無効)"]
   end
 
-  subgraph PinnedPkgs["pkgs/*.nix（SRI digest 固定）"]
-    starship["pkgs/starship.nix (v1.28.0)"]
-    agapp["pkgs/antigravity.nix (v2.38.0)"]
-    agy["pkgs/antigravity-cli.nix"]
-    agide["pkgs/antigravity-ide.nix (v2.7.0)"]
-    cdesk["pkgs/claude-desktop.nix"]
-    ccode["pkgs/claude-code.nix"]
-    orca["pkgs/orca.nix (v1.4.290)"]
-    vscode["pkgs/vscode.nix (v1.147.0)"]
-    bambu["pkgs/bambu-studio.nix (v02.09.01.70)"]
-  end
+  pkgs["pkgs/*.nix（SRI digest 固定）"]
 
-  user --> Core
-  user --> Stacks
-  cli --> starship
-  dev --> agapp & agy & agide & cdesk & ccode & orca & vscode
-  p3d --> bambu
+  user --> Core & Stacks
+  cli & dev & p3d --> pkgs
 
   ssot["modules/common/telemetry.nix"]
   ssot -.-> agents
@@ -112,33 +97,74 @@ flowchart LR
 
 | パス | 責務 | 流用時の扱い |
 |---|---|---|
-| `flake.nix` / `flake.lock` | 入力の rev 固定、`mkHost` によるホスト定義、`devShells`・`formatter`・`checks` の統一 | ホスト追加時は `nixosConfigurations` へ 1 行追加する |
-| `hosts/<host>/default.nix` | 適用する `modules/nixos/*` の `imports` 選択、`hostName`、`stateVersion`、LUKS / マウント、ホスト固有の上書き | ホストごとに作成する。モジュール本体はここに書かない |
+| `flake.nix` / `flake.lock` | 入力の rev 固定、`mkHost` によるホスト定義、`devShells`・`formatter`・`checks`・`apps` | ホスト追加時は `nixosConfigurations` へ 1 行追加する |
+| `hosts/<host>/default.nix` | `modules/nixos/*` の `imports` 選択、`hostName`、`stateVersion`、LUKS / マウント、ホスト固有の上書き | ホストごとに作成する。モジュール本体はここに書かない |
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
-| `modules/common/telemetry.nix` | telemetry・データ収集無効化の環境変数一覧（単一情報源） | NixOS 側と Home Manager 側の双方から参照する |
-| `modules/nixos/` | 差し替え可能な OS モジュール群（`base`（`telemetry` を内包）・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
-| `home/user.nix` | Home Manager のルート構成（GNOME 拡張、Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
-| `modules/home/` | ユーザ領域の機能モジュール（`agents/`・`cli.nix`・`mozc/`・`stacks/`） | `stacks/` 配下はホスト側で `stacks.{browser,communication,dev,remote,printing3d,vrcdev}.enable = false` で個別に外せ、既定無効の娯楽系は `stacks.media.enable = true` で追加できる |
+| `modules/common/telemetry.nix` | telemetry 無効化の環境変数一覧（SSOT） | NixOS 側と Home Manager 側の双方から参照する |
+| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`・拡張） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
+| `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・`orca/`・`stacks/`） | `stacks.*` オプションで用途別に有効・無効を切り替える |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
-| `.github/workflows/check.yml` | 検証 CI（公式 Nix tarball の SHA256 検証導入、`nix flake check`、`gitleaks git`） | そのまま流用可能 |
-| `docs/` | 本ドキュメント（GitHub Pages 公開対象）および導入・復旧手順 | `_config.yml` の `title` 等を更新して公開する |
+| `container/` | Home Manager 環境（CLI 部分）を検証する OCI イメージ定義 | そのまま流用可能 |
+| `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・FW・mDNS・telemetry ポリシー等） | そのまま流用可能 |
+| `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） | そのまま流用可能 |
 
 ## 設計仕様
 
 ### 1. ホスト合成と上書きの境界
 
-- `hosts/<host>/default.nix` は「どのモジュールを有効化するか」を選ぶ構成リストに留める。
-- `modules/nixos/*` 側の既定値は `lib.mkDefault` で宣言し、特定ホストだけ設定を変える場合（例: `virtualisation.spiceUSBRedirection.enable = true;` や `networking.hostName`）はホストファイル側で上書きする。
-- `modules/nixos/desktop/gnome.nix` はデスクトップ環境の差し替え単位として分離しており、別 DE / WM へ置き換える場合は `imports` を差し替えるだけで済む。
-- ユーザ構成は `home/user.nix` に集約しており、非 NixOS 環境向けに `homeConfigurations` を追加しやすい構造を保つ。
+- `hosts/<host>/default.nix` は有効化するモジュールの `imports` 選択とホスト固有値の上書きに留める。
+- `modules/nixos/*` の既定値は `lib.mkDefault` で宣言し、ホスト側から上書き可能とする（例: `virtualisation.spiceUSBRedirection.enable = true;`）。
+- `modules/nixos/desktop/gnome.nix` はデスクトップ環境の差し替え単位として分離している。
+- ユーザ構成は `home/user.nix` に集約し、非 NixOS 環境向けに `homeConfigurations` を追加しやすい構造を保つ。
 
-### 2. 単一情報源（SSOT）と宣言的バイナリ設定
+### 2. 主要オプション
 
-- **Telemetry 無効化**: `modules/common/telemetry.nix` を唯一の定義元とし、NixOS 側（`modules/nixos/telemetry.nix` の `environment.sessionVariables`、`modules/nixos/base.nix` の `/etc/codex/config.toml`）と Home Manager 側（`modules/home/agents/default.nix` の `home.sessionVariables`・`~/.claude/settings.json`）へ展開する。`environment.sessionVariables` は pam_env により GUI アプリ・systemd user service・home-manager を適用しないユーザにも届く。環境変数を参照しない VS Code と Google Chrome は、`modules/nixos/telemetry.nix` が配置する管理ポリシー（`/etc/vscode/policy.json`、`/etc/opt/chrome/policies/managed/extra.json`）で無効化する。Orca は環境変数（`DO_NOT_TRACK`、`ORCA_TELEMETRY_DISABLED`）を `pkgs/orca.nix` の起動 wrapper でも強制し、加えて `/etc/orca/managed-policy.json` の `disableTelemetry` で無効化する。pam_env にはユーザ単位の除外が無いため、Claude Code の Remote Control を常用するホストでは `telemetry.excludeVariables = [ "DISABLE_TELEMETRY" "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" ];` でホスト単位に外す（この 2 つは Remote Control が依存する feature flag の評価も止める）。
-- **Orca 初期設定**: Orca は設定を `~/.config/orca/profiles/local-default/profile-state.db`（SQLite）に保存し、起動中に書き換えるため Nix で固定できない。`modules/home/orca/default.nix` はプロファイルが未作成の場合に限り、home-manager の activation で `orca-data.json` を一度だけ配置し、Orca の初回起動時の移行処理で取り込ませる。内容は新規エージェントをターミナルで開く設定、利用状況送信への不同意、TUI エージェントを Claude Code・Codex・Antigravity（agy）に限定、承認なし実行（full-access）を既定にしない設定、共有・モバイル連携・bot・リモート接続の無効化である。以後の変更は Orca 側で行い、再配置はしない。この移行経路は Orca の公開仕様ではないため、版を上げる際は隔離した HOME で起動して値の反映を確認する。
-- **Mozc 設定**: `modules/home/mozc/config.textproto` を人間が読めるテキスト形式で管理し、ビルド時に `pkgs.protobuf` と `ibus-engines.mozc` の `config.proto` から `~/.config/mozc/config1.db` を決定論的に生成する。
+#### ソフトウェアスタック（Home Manager）
 
-### 3. 検証・サプライチェーン・セキュリティ境界
+| オプション | 既定値 | 主な内容 |
+|---|---|---|
+| `stacks.browser.enable` | `true` | Google Chrome |
+| `stacks.communication.enable` | `true` | Discord |
+| `stacks.dev.enable` | `true` | VS Code、Antigravity（app / CLI / IDE）、Claude（Desktop / Code）、Orca |
+| `stacks.remote.enable` | `true` | SSH / RDP / rsync / sshfs 関連 |
+| `stacks.printing3d.enable` | `true` | Bambu Studio |
+| `stacks.vrcdev.enable` | `true` | Unity Hub、ALCOM |
+| `stacks.media.enable` | `false` | Spotify |
+
+ゲーム環境オプション（`gaming.*`）は [gaming.md](gaming.md) を参照する。
+
+#### Telemetry 除外オプション（NixOS）
+
+| オプション | 既定値 | 説明 |
+|---|---|---|
+| `telemetry.excludeVariables` | `[ ]` | `pam_env`（`environment.sessionVariables`）から除外する変数名のリスト。`modules/common/telemetry.nix` のキーに型で限定される |
+
+`pam_env` にはユーザ単位の除外機能が無い。Claude Code の Remote Control を常用するホストでは、feature flag 評価を止めないよう `telemetry.excludeVariables = [ "DISABLE_TELEMETRY" "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" ];` を指定する。
+
+### 3. Telemetry 無効化（SSOT）
+
+`modules/common/telemetry.nix` を単一情報源とし、以下の経路で展開する。
+
+| 経路 | 定義元 | 適用対象・挙動 |
+|---|---|---|
+| `environment.sessionVariables`（`pam_env`） | `modules/nixos/telemetry.nix` | GUI アプリ・`systemd --user`・home-manager 非適用ユーザを含む全セッションへ反映 |
+| `/etc/codex/config.toml` | `modules/nixos/base.nix` | Codex CLI 向けのシステム共通設定 |
+| `home.sessionVariables` / `~/.claude/settings.json` | `modules/home/agents/default.nix` | シェルおよび Claude Code 向け（非 NixOS `homeConfigurations` 互換も兼ねる） |
+| `/etc/vscode/policy.json` | `modules/nixos/telemetry.nix` | VS Code の管理ポリシー（`TelemetryLevel = "off"`, `EnableFeedback = false`） |
+| `/etc/opt/chrome/policies/managed/extra.json` | `modules/nixos/telemetry.nix` | Chrome の管理ポリシー（`MetricsReportingEnabled` 等を `false`） |
+| `/etc/orca/managed-policy.json` + 起動 wrapper | `modules/nixos/telemetry.nix` / `pkgs/orca.nix` | Orca の管理ポリシー（`disableTelemetry = true`、`mode = "0644"` の実ファイル）および wrapper での `DO_NOT_TRACK`・`ORCA_TELEMETRY_DISABLED` 強制 |
+
+### 4. 宣言的バイナリ・初期設定
+
+- **Mozc（`modules/home/mozc/`）**: `config.textproto` をテキストで管理し、ビルド時に `pkgs.protobuf` と `ibus-engines.mozc` の `config.proto` から `~/.config/mozc/config1.db` を決定論的に生成する。
+- **Orca 初期設定（`modules/home/orca/default.nix`）**:
+  - Orca は設定を `~/.config/orca/profiles/local-default/profile-state.db`（SQLite）に保存し起動中に書き換えるため、Nix で直接固定できない。
+  - プロファイル未作成時に限り、home-manager の activation で `orca-data.json`（mode `0600`）を一度だけ配置し、Orca 初回起動時の移行処理で取り込ませる。以後は Orca 側で管理し再配置しない。
+  - 初期設定内容: 新規エージェントをターミナル表示、利用状況送信へ不同意、TUI エージェントを `claude`・`codex`・`antigravity`（`agy`）に限定、承認なし実行（`full-access`）を既定にしない、共有・モバイル連携・bot・リモート接続・アカウント切替・Antigravity サーバ自動更新を無効化。
+  - 注意: この移行経路は公開仕様ではないため、Orca の版を上げる際は隔離した `HOME` で起動して反映を確認する。
+
+### 5. 検証・サプライチェーン・セキュリティ境界
 
 ![Verification and Security Pipeline](assets/verification-flow.svg)
 
@@ -146,28 +172,26 @@ flowchart LR
 |---|---|---|
 | 依存固定 | Flake input は rev 固定、GitHub Actions は commit SHA 固定、`pkgs/*.nix` は SRI digest 固定 | ブランチ追従やタグ書き換えによる非再現ビルド・混入を防ぐ |
 | ローカル検証 | `nix flake check`（構成評価・`nixfmt`・`statix`・`deadnix`・`gitleaks dir`） | `devShells.default` と同じ固定済みツール集合を使い、ローカルと CI の差を無くす |
-| コミット保護 | Home Manager で `~/.config/git/hooks/pre-commit` を生成し `core.hooksPath` へ設定 | 外部フック管理フレームワークに依存せず、全リポジトリで `gitleaks git --staged` を強制する（各リポジトリ固有の `pre-commit` も連鎖実行） |
-| CI | `.github/workflows/check.yml` で公式 Nix tarball を SHA256 検証して導入 | サードパーティの Nix 導入 Action を排除し、`nix flake check` と全履歴 `gitleaks git` を実行する |
+| コミット保護 | Home Manager で `~/.config/git/hooks/pre-commit` を生成し `core.hooksPath` へ設定 | 全リポジトリで `gitleaks git --staged` を強制する（各リポジトリ固有の `pre-commit` も連鎖実行） |
+| CI | `.github/workflows/check.yml` で公式 Nix tarball を SHA256 検証して導入 | サードパーティ Action を排除し、`nix flake check` と全履歴 `gitleaks git` を実行する |
 | 起動・暗号化 | Lanzaboote（Secure Boot 署名済み UKI）+ `systemd` initrd + TPM2（PCR 7） | 起動経路の改ざん検知と LUKS2 ディスクの自動復号を両立する |
 | 権限最小化 | `docker` / `libvirtd` 特権グループ不付与、`qemu.runAsRoot = false`、`spiceUSBRedirection` 既定無効 | root 相当権限の常時付与を避け、rootless Podman・`sudo docker`・`qemu:///session` を基本とする |
-| 認証情報分離 | `gh`・`codex` は OS keyring（Secret Service）へ保存し、Git 認証は SSH 鍵へ分離 | 平文トークンをリポジトリやホームディレクトリへ残さない |
+| 認証情報分離 | `gh`・`codex` は OS keyring（Secret Service）へ保存、Git 認証は SSH 鍵へ分離 | 平文トークンをリポジトリやホームディレクトリへ残さない |
 
-## この構成を流用する手順
-
-別マシンへ追加する場合、または本リポジトリをフォークして独自環境を作る場合に変更が必要な箇所は以下の通りである。
+## 流用・ホスト追加手順
 
 1. **ホストを追加する**:
    - 対象マシンで `nixos-generate-config` を実行し、`hosts/<new-host>/hardware-configuration.nix` を配置する。
-   - `hosts/o25l/default.nix` を参考に `hosts/<new-host>/default.nix` を作成し、必要な `modules/nixos/*`（例: NVIDIA 非搭載機では `nvidia.nix` を外す）と `networking.hostName`・ファイルシステム構成を記述する。
+   - `hosts/o25l/default.nix` を参考に `hosts/<new-host>/default.nix` を作成し、必要な `modules/nixos/*`、`networking.hostName`、ファイルシステム構成を記述する。
    - `flake.nix` の `nixosConfigurations` へ `<new-host> = mkHost "<new-host>";` を追加する。
 2. **個人設定を差し替える（フォーク時）**:
-   - `home/user.nix` の `programs.git.settings.user`（`name` / `email`）・`home.packages`・`dconf.settings` を自身の環境に合わせて調整する。
+   - `home/user.nix` の `programs.git.settings.user`、`home.packages`、`dconf.settings` を調整する。
    - `modules/home/agents/` 配下の運用規約ファイルを必要に応じて置き換える。
    - `modules/nixos/base.nix` のユーザ名（既定 `user`）を変更する場合は、`flake.nix` の `home-manager.users.<name>` および `modules/nixos/virtualisation.nix` の対象ユーザも揃える。
 3. **検証して適用する**:
-   ```bash
-   git add .
-   nix flake check
-   sudo nixos-rebuild boot --flake .#<new-host>
-   ```
 
+```bash
+git add .
+nix flake check
+sudo nixos-rebuild boot --flake .#<new-host>
+```
