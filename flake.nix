@@ -75,6 +75,7 @@
           inherit system;
           modules = [
             ./hosts/${host}
+            ./modules/nixos/vm-variant.nix
             lanzaboote.nixosModules.lanzaboote
             home-manager.nixosModules.home-manager
             {
@@ -92,6 +93,28 @@
             }
           ];
         };
+      # 実ホスト構成の VM（modules/nixos/vm-variant.nix）を起動する app。
+      # VM の状態ディスクは既定でリポジトリの .work/vm/ に置き、リポジトリ外を汚さない。
+      mkVmApp =
+        host:
+        let
+          vm = self.nixosConfigurations.${host}.config.system.build.vm;
+          runner = pkgs.writeShellApplication {
+            name = "vm-${host}";
+            text = ''
+              : "''${NIX_DISK_IMAGE:=.work/vm/${host}.qcow2}"
+              mkdir -p "$(dirname "$NIX_DISK_IMAGE")"
+              export NIX_DISK_IMAGE
+              exec ${vm}/bin/run-${host}-vm "$@"
+            '';
+          };
+        in
+        {
+          type = "app";
+          program = nixpkgs.lib.getExe runner;
+          meta.description = "${host} のホスト構成を QEMU VM として起動する";
+        };
+
       # デスクトップ・NVIDIA・Secure Boot・仮想化を含まない最小ヘッドレス構成。
       # 実ホスト一覧（nixosConfigurations）には載せず、checks.eval-minimal で
       # base.nix・ssh.nix の独立評価と assertions 通過を検証するために用いる。
@@ -127,6 +150,12 @@
         vm-e2e = import ./tests/e2e.nix {
           inherit pkgs home-manager;
         };
+      };
+
+      # `nix run .#vm-<host>` で実ホスト構成を VM として起動する（docs/vm.md）。
+      apps.${system} = {
+        vm-e14 = mkVmApp "e14";
+        vm-o25l = mkVmApp "o25l";
       };
 
       formatter.${system} = pkgs.writeShellApplication {
