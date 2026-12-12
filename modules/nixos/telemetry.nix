@@ -50,6 +50,17 @@ in
         # issue reporter、survey 等の feedback 機能。
         EnableFeedback = false;
       };
+
+      # Orca（pkgs/orca.nix）の Linux 向け managed policy。
+      # https://github.com/stablyai/orca/blob/v1.4.290/docs/site/content/docs/managed-configuration.mdx
+      # Orca は symlink・root 以外の所有・group/world 書き込み可のファイルを不正とみなし、
+      # fail-closed で起動を止めるため、mode を指定して /etc/static への symlink ではなく
+      # 実ファイルとして配置する。disableTelemetry のみの指定ではサインインは要求されない。
+      # telemetry.excludeVariables の対象外であり、常に配置する。
+      etc."orca/managed-policy.json" = {
+        text = builtins.toJSON { disableTelemetry = true; };
+        mode = "0644";
+      };
     };
 
     # Google Chrome の managed policy（/etc/opt/chrome/policies/managed/extra.json）。

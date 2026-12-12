@@ -21,6 +21,7 @@
       (callPackage ../../../pkgs/antigravity-ide.nix { })
       (callPackage ../../../pkgs/claude-desktop.nix { })
       (callPackage ../../../pkgs/claude-code.nix { })
+      (callPackage ../../../pkgs/orca.nix { })
       (callPackage ../../../pkgs/vscode.nix { })
     ];
   };
