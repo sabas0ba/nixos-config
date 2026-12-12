@@ -25,6 +25,7 @@ modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）
 modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd（TPM2 前提）
 modules/nixos/ssh.nix            オンデマンド SSH サーバ（公開鍵認証専用・通常停止）
+modules/nixos/vm-variant.nix     ホスト構成を VM として起動するための差分（実機の toplevel は不変）
 modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-manager
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連
@@ -44,6 +45,8 @@ tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 docs/gaming.md                   ゲーム環境（専用ユーザ・Steam・VRChat・WiVRn）の隔離方針と運用手順
+docs/vm.md                       VM・コンテナによる手元検証の手順と再現範囲
+container/                       home/user.nix を検証する OCI イメージ（home-manager standalone）
 .work/                           作業用の一時ファイル置き場（git ignore 対象）
 ```
 
@@ -78,6 +81,8 @@ nix flake check
 nix fmt           # 整形を適用する
 nix develop       # 各ツールを個別に実行する場合
 ```
+
+実機へ適用する前の起動確認には `nix run .#vm-<host>`（ホスト構成の VM）と `nix build .#container-home`（ユーザ環境のコンテナ）を使う。手順と再現範囲は `docs/vm.md` に従う。
 
 ツールは固定済みの nixpkgs から取る。開発シェルの外部へツールを導入しない。
 
