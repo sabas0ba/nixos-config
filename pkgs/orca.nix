@@ -170,11 +170,17 @@ stdenv.mkDerivation (finalAttrs: {
 
     # CLI 起動時（ELECTRON_RUN_AS_NODE）にも同じ wrapper を経由するため、引数は追加しない。
     # Electron 45 は Wayland を自動選択する。
+    # libsecret（secret-tool）は Antigravity 使用率取得前の keyring 確認で使用される。
     wrapProgram "$app/orca-ide" \
       "''${gappsWrapperArgs[@]}" \
       --set DO_NOT_TRACK 1 \
       --set ORCA_TELEMETRY_DISABLED 1 \
-      --prefix PATH : ${lib.makeBinPath [ xdg-utils ]}
+      --prefix PATH : ${
+        lib.makeBinPath [
+          libsecret
+          xdg-utils
+        ]
+      }
   '';
 
   meta = {
