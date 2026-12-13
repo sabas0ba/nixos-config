@@ -121,10 +121,6 @@ in
     };
   };
 
-  # 各ホストで生成したリモート接続用の公開鍵（.pub）を登録する。
-  # 秘密鍵は各ホストの ~/.ssh/ に留め、リポジトリには置かない。
-  users.users.user.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFcWs88LGdqtsFr1P5oKnoaKZsg0yLhgF7ovMrBu2rVa user@o25l-remote"
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhdpOm4rDcKETKbbK5OeTDp+mjyfUZ7AVoZTr65Ng+f user@e14-remote"
-  ];
+  # 鍵の一覧と管理方針は modules/common/ssh-keys.nix を参照。
+  users.users.user.openssh.authorizedKeys.keys = import ../common/ssh-keys.nix;
 }
