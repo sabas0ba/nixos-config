@@ -8,13 +8,14 @@
 |---|---|
 | [setup.md](setup.md) | 新規ホスト導入・データディスク初期化・Secure Boot / TPM2 導入および復旧・オンデマンド SSH / RDP |
 | [gaming.md](gaming.md) | Flatpak によるゲーム環境（Steam・VRChat・WiVRn）の隔離仕様と運用手順 |
+| [remote-setup.md](remote-setup.md) | 画面を接続しない機器（x86_64 小型 PC・Raspberry Pi 5）へのリモート導入と起動時の LUKS 解除 |
 | [vm.md](vm.md) | 実機適用前のホスト VM・ユーザ環境コンテナによる手元検証 |
 
 ## 全体アーキテクチャ
 
 ![nixos-config Architecture](assets/architecture.svg)
 
-`flake.nix` を単一の入口とし、全入力（`nixpkgs`・`home-manager`・`lanzaboote`）を `flake.lock` の commit SHA で固定したうえで、`mkHost` 関数から各ホストの `nixosConfigurations.<host>` を生成する。
+`flake.nix` を単一の入口とし、全入力（`nixpkgs`・`home-manager`・`lanzaboote`・`disko`・`nixos-raspberrypi`）を `flake.lock` の commit SHA で固定したうえで、`mkHost`（デスクトップ）・`mkAgentHost`（画面を接続しない x86_64 機）・`mkPiHost`（Raspberry Pi 5）関数から各ホストの `nixosConfigurations.<host>` を生成する。
 
 ### OS 層と評価ターゲット
 
@@ -97,16 +98,19 @@ flowchart LR
 
 | パス | 責務 | 流用時の扱い |
 |---|---|---|
-| `flake.nix` / `flake.lock` | 入力の rev 固定、`mkHost` によるホスト定義、`devShells`・`formatter`・`checks`・`apps` | ホスト追加時は `nixosConfigurations` へ 1 行追加する |
+| `flake.nix` / `flake.lock` | 入力の rev 固定、`mkHost`・`mkAgentHost`・`mkPiHost` によるホスト定義、`devShells`・`formatter`・`checks`・`apps` | ホスト追加時は `nixosConfigurations` へ 1 行追加する |
 | `hosts/<host>/default.nix` | `modules/nixos/*` の `imports` 選択、`hostName`、`stateVersion`、LUKS / マウント、ホスト固有の上書き | ホストごとに作成する。モジュール本体はここに書かない |
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
 | `modules/common/telemetry.nix` | telemetry 無効化の環境変数一覧（SSOT） | NixOS 側と Home Manager 側の双方から参照する |
-| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `modules/common/ssh-keys.nix` | リモート接続用の公開鍵一覧 | 自身の公開鍵へ差し替える |
+| `modules/disko/` | リモート導入ホストのディスク構成（disko） | 導入先ディスクは `agentDisk.device` で指定する |
+| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`remote-host`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`・拡張） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
 | `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・`orca/`・`stacks/`） | `stacks.*` オプションで用途別に有効・無効を切り替える |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
 | `container/` | Home Manager 環境（CLI 部分）を検証する OCI イメージ定義 | そのまま流用可能 |
 | `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・FW・mDNS・telemetry ポリシー等） | そのまま流用可能 |
+| `pkgs/provision/`・`tests/provision/` | リモート導入（`nix run .#provision`・`.#unlock`）と、その VM 通し検証（`nix run .#test-provision`） | [remote-setup.md](remote-setup.md) を参照 |
 | `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） | そのまま流用可能 |
 
 ## 設計仕様

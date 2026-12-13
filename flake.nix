@@ -13,6 +13,23 @@
       # 開発用フックの入力はモジュール評価に不要なため lock から除外する。
       inputs.pre-commit.follows = "";
     };
+    # 導入時のディスク分割・暗号化・マウントを宣言的に行う（modules/disko/）。
+    disko = {
+      url = "github:nix-community/disko/de5708739256238fb912c62f03988815db89ec9a"; # v1.13.0
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Raspberry Pi 5 のカーネル・ファームウェア・ブートローダ（hosts/agentbox-pi）。
+    nixos-raspberrypi = {
+      url = "github:nvmd/nixos-raspberrypi/16e7150a4aea0578871ed6ffeb6a5c121bcee441"; # nixos-26.05
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        # Argon ONE ケース用パッケージ、配布元の導入イメージ定義、非 flake 環境向けの
+        # 互換層の入力。本構成からは参照しないため lock から除外する。
+        argononed.follows = "";
+        nixos-images.follows = "";
+        flake-compat.follows = "";
+      };
+    };
   };
 
   outputs =
@@ -21,6 +38,8 @@
       nixpkgs,
       home-manager,
       lanzaboote,
+      disko,
+      nixos-raspberrypi,
       ...
     }:
     let
@@ -40,6 +59,7 @@
       };
 
       telemetry = import ./modules/common/telemetry.nix;
+      provisionTools = pkgs.callPackage ./pkgs/provision { };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
       claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
@@ -69,21 +89,27 @@
           touch $out
         '';
 
+      # 全ホストに共通して加えるモジュール。
+      commonModules = [
+        {
+          # 起動中の世代がどの nixos-config コミットから構築されたかを記録する
+          # （シェルプロンプトおよび nixos-version --configuration-revision から参照）。
+          system.configurationRevision = self.rev or self.dirtyRev or null;
+          environment.etc."nixos-config-rev".text = self.shortRev or self.dirtyShortRev or "dirty";
+        }
+      ];
+
+      # 利用者が直接操作するデスクトップホスト（x86_64）。
       mkHost =
         host:
         nixpkgs.lib.nixosSystem {
           inherit system;
-          modules = [
+          modules = commonModules ++ [
             ./hosts/${host}
             ./modules/nixos/vm-variant.nix
             lanzaboote.nixosModules.lanzaboote
             home-manager.nixosModules.home-manager
             {
-              # 起動中の世代がどの nixos-config コミットから構築されたかを記録する
-              # （シェルプロンプトおよび nixos-version --configuration-revision から参照）。
-              system.configurationRevision = self.rev or self.dirtyRev or null;
-              environment.etc."nixos-config-rev".text = self.shortRev or self.dirtyShortRev or "dirty";
-
               home-manager = {
                 useGlobalPkgs = true;
                 useUserPackages = true;
@@ -93,6 +119,51 @@
             }
           ];
         };
+
+      # エージェント常駐用の x86_64 ホスト。`nix run .#provision` で導入する（docs/remote-setup.md）。
+      # 画面を接続しないため、デスクトップ向けの home/user.nix は適用しない。
+      mkAgentHost =
+        host:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = commonModules ++ [
+            ./hosts/${host}
+            lanzaboote.nixosModules.lanzaboote
+            disko.nixosModules.disko
+          ];
+        };
+
+      # エージェント常駐用の Raspberry Pi 5（aarch64）。
+      # nixpkgs は本リポジトリの rev に揃える。配布元のバイナリキャッシュは信頼せず
+      # （trustCaches = false）、Raspberry Pi 向けカーネル等は手元または導入先でビルドする。
+      mkPiHost =
+        host:
+        nixos-raspberrypi.lib.nixosSystem {
+          inherit nixpkgs;
+          trustCaches = false;
+          modules = commonModules ++ [
+            ./hosts/${host}
+            disko.nixosModules.disko
+          ];
+        };
+
+      # 導入用起動媒体（modules/nixos/installer.nix）。
+      installerIso = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [
+          "${nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
+          ./modules/nixos/installer.nix
+        ];
+      };
+      installerRpi5 = nixos-raspberrypi.lib.nixosInstaller {
+        inherit nixpkgs;
+        trustCaches = false;
+        modules = [
+          nixos-raspberrypi.nixosModules.raspberry-pi-5.base
+          ./modules/nixos/installer.nix
+        ];
+      };
+
       # home/user.nix を standalone の home-manager で評価した、コンテナ検証用の構成。
       homeContainer = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
@@ -158,12 +229,17 @@
       nixosConfigurations = {
         e14 = mkHost "e14";
         o25l = mkHost "o25l";
+        agentbox = mkAgentHost "agentbox";
+        agentbox-pi = mkPiHost "agentbox-pi";
       };
 
       # ホスト構成の適用前（新規マシン導入時など）に `nix run .#<name>` で
       # 単体起動できるよう、導入用パッケージを公開する。
       # vm-e2e は手元・CI から `nix build -L '.#vm-e2e'` で実行する VM E2E テスト。
       packages.${system} = {
+        inherit (provisionTools) provision unlock;
+        # x86_64 機向けの導入用起動媒体（docs/remote-setup.md）。
+        installer-iso = installerIso.config.system.build.isoImage;
         antigravity-cli = antigravityCli;
         claude-code = claudeCode;
         inherit (unfreePkgs) codex google-chrome vim;
@@ -178,10 +254,35 @@
         };
       };
 
+      # Raspberry Pi 5 向けの導入用起動媒体（SD カードイメージ）。aarch64 のビルド環境が必要
+      # （docs/remote-setup.md）。
+      packages.aarch64-linux.installer-rpi5 = installerRpi5.config.system.build.sdImage;
+
       # `nix run .#vm-<host>` で実ホスト構成を VM として起動する（docs/vm.md）。
       apps.${system} = {
         vm-e14 = mkVmApp "e14";
         vm-o25l = mkVmApp "o25l";
+        # `nix run .#provision -- <host> <address>` で導入する（docs/remote-setup.md）。
+        provision = {
+          type = "app";
+          program = nixpkgs.lib.getExe provisionTools.provision;
+          inherit (provisionTools.provision) meta;
+        };
+        unlock = {
+          type = "app";
+          program = nixpkgs.lib.getExe provisionTools.unlock;
+          inherit (provisionTools.unlock) meta;
+        };
+        # pkgs/provision による導入を Secure Boot・TPM2 付きの VM で通しで検証する（tests/provision）。
+        test-provision =
+          let
+            test = pkgs.callPackage ./tests/provision { };
+          in
+          {
+            type = "app";
+            program = nixpkgs.lib.getExe test;
+            inherit (test) meta;
+          };
       };
 
       formatter.${system} = pkgs.writeShellApplication {

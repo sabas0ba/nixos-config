@@ -18,12 +18,16 @@ flake.lock                       入力の解決結果
 hosts/<host>/default.nix         imports の選択、hostName、stateVersion、LUKS 設定
 hosts/<host>/hardware-configuration.nix
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
+modules/common/ssh-keys.nix      リモート接続用の公開鍵一覧（ssh.nix・installer.nix・remote-host.nix が参照）
+modules/disko/luks-btrfs.nix     リモート導入ホストのディスク構成（起動パーティション + LUKS + btrfs、disko）
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）
 modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の環境変数、VS Code・Chrome の管理ポリシー、ホスト単位の除外 option telemetry.excludeVariables。base.nix が imports）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
+modules/nixos/installer.nix      導入用起動媒体（ISO・Raspberry Pi 5 の SD カードイメージ）の共通設定
 modules/nixos/gaming.nix         Steam・Proton-RTSP・gamescope・WiVRn（専用ユーザで隔離、必要なホストのみ imports）
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）
+modules/nixos/remote-host.nix    画面を接続しないホスト向け（起動時 sshd、initrd の SSH による LUKS 解除）
 modules/nixos/secureboot.nix     Lanzaboote による Secure Boot と systemd initrd（TPM2 前提）
 modules/nixos/ssh.nix            オンデマンド SSH サーバ（公開鍵認証専用・通常停止）
 modules/nixos/vm-variant.nix     ホスト構成を VM として起動するための差分（実機の toplevel は不変）
@@ -38,6 +42,7 @@ pkgs/antigravity.nix             Antigravity アプリ（v2.38.0、agent 管理�
 pkgs/antigravity-cli.nix         Antigravity CLI（agy）の digest 固定パッケージ
 pkgs/antigravity-ide.nix         Antigravity IDE（v2.7.0）の digest 固定パッケージ
 pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定 AppImage パッケージ
+pkgs/provision/                  nix run .#provision（リモート導入）・nix run .#unlock（起動時の LUKS 解除）
 pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
@@ -45,8 +50,10 @@ pkgs/orca.nix                    Orca（v1.4.290、stablyai/orca の agent 並�
 pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケージ
 pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケージ
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
+tests/provision/                 nix run .#test-provision（リモート導入の VM 通し検証、Secure Boot・TPM2）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
+docs/remote-setup.md             画面を接続しない機器（agentbox・agentbox-pi）へのリモート導入手順
 docs/gaming.md                   ゲーム環境（専用ユーザ・Steam・VRChat・WiVRn）の隔離方針と運用手順
 docs/vm.md                       VM・コンテナによる手元検証の手順と再現範囲
 container/                       home/user.nix を検証する OCI イメージ（home-manager standalone）
