@@ -82,9 +82,7 @@ in
   environment = {
     systemPackages = with pkgs; [ git ];
 
-    # 各リポジトリの devShell は独自の nixpkgs の pcsclite を使うため、ホストの pcscd と
-    # 版が異なると "Communication protocol mismatch" で接続できない。クライアント側の
-    # libpcsclite が通信処理を、pcscd と同じ nixpkgs の libpcsclite_real へ委譲するよう指定する。
+    # 別 nixpkgs の devShell からホストの pcscd へ通信を委譲し、protocol mismatch を防ぐ。
     variables.LIBPCSCLITE_DELEGATE = lib.mkIf config.services.pcscd.enable "${lib.getLib pkgs.pcsclite}/lib/libpcsclite_real.so.1";
 
     # Codex CLI の system 層設定。user 層 (~/.codex/config.toml) は Codex 自身が
