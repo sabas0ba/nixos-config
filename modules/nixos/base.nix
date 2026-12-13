@@ -82,6 +82,9 @@ in
   environment = {
     systemPackages = with pkgs; [ git ];
 
+    # 別 nixpkgs の devShell からホストの pcscd へ通信を委譲し、protocol mismatch を防ぐ。
+    variables.LIBPCSCLITE_DELEGATE = lib.mkIf config.services.pcscd.enable "${lib.getLib pkgs.pcsclite}/lib/libpcsclite_real.so.1";
+
     # Codex CLI の system 層設定。user 層 (~/.codex/config.toml) は Codex 自身が
     # 書き込むため、telemetry 無効化は system 層に配置する。
     etc."codex/config.toml".source = tomlFormat.generate "codex-config.toml" {
