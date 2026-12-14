@@ -12,7 +12,7 @@ usage() {
   provision [オプション] <host> <address>
   provision --resume [オプション] <host> <address>
 
-  <host>     nixosConfigurations の名前（例: agentbox, agentbox-pi）
+  <host>     nixosConfigurations の名前（例: agentbox-x86-64-pc, agentbox-aarch64-rpi5）
   <address>  導入先の IP アドレスまたはホスト名
 
 既定では、導入用起動媒体で起動した機器に対して、ディスクの初期化、NixOS の導入、

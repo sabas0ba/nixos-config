@@ -18,7 +18,7 @@
       url = "github:nix-community/disko/de5708739256238fb912c62f03988815db89ec9a"; # v1.13.0
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Raspberry Pi 5 のカーネル・ファームウェア・ブートローダ（hosts/agentbox-pi）。
+    # Raspberry Pi 5 のカーネル・ファームウェア・ブートローダ（hosts/agentbox-aarch64-rpi5）。
     nixos-raspberrypi = {
       url = "github:nvmd/nixos-raspberrypi/16e7150a4aea0578871ed6ffeb6a5c121bcee441"; # nixos-26.05
       inputs = {
@@ -229,8 +229,8 @@
       nixosConfigurations = {
         e14 = mkHost "e14";
         o25l = mkHost "o25l";
-        agentbox = mkAgentHost "agentbox";
-        agentbox-pi = mkPiHost "agentbox-pi";
+        agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
+        agentbox-aarch64-rpi5 = mkPiHost "agentbox-aarch64-rpi5";
       };
 
       # ホスト構成の適用前（新規マシン導入時など）に `nix run .#<name>` で

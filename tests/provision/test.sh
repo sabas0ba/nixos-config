@@ -1,4 +1,4 @@
-# agentbox（x86_64）の導入を、Secure Boot（Setup Mode）と TPM2 を備えた QEMU の VM で行う。
+# agentbox-x86-64-pc（x86_64）の導入を、Secure Boot（Setup Mode）と TPM2 を備えた QEMU の VM で行う。
 #
 # 1. 作業ツリーを .work/provision-test/src に複製し、複製側の modules/common/ssh-keys.nix に
 #    検証用の公開鍵を加える（元の作業ツリーは変更しない）。
@@ -36,8 +36,8 @@ ssh-keygen -q -t ed25519 -N '' -C test-provision -f "$vm/id_ed25519"
 sed -i "s|^\]$|  \"$(cat "$vm/id_ed25519.pub")\"\n]|" "$src/modules/common/ssh-keys.nix"
 # 失敗時の調査のため、複製側の導入先ではシリアルコンソールにも起動ログを出す。
 sed -i 's|^    ./hardware-configuration.nix$|&\n    { boot.kernelParams = [ "console=ttyS0,115200" "console=tty0" ]; }|' \
-  "$src/hosts/agentbox/default.nix"
-grep -q console=ttyS0 "$src/hosts/agentbox/default.nix"
+  "$src/hosts/agentbox-x86-64-pc/default.nix"
+grep -q console=ttyS0 "$src/hosts/agentbox-x86-64-pc/default.nix"
 git -C "$src" add -A
 
 log "導入用起動媒体をビルドする"
@@ -95,8 +95,8 @@ start_vm() {
 }
 
 ssh_test=(ssh -i "$vm/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
-  -o UserKnownHostsFile="$src/hosts/agentbox/ssh_known_hosts" -o StrictHostKeyChecking=yes
-  -o HostKeyAlias=agentbox -p "$ssh_port" user@127.0.0.1)
+  -o UserKnownHostsFile="$src/hosts/agentbox-x86-64-pc/ssh_known_hosts" -o StrictHostKeyChecking=yes
+  -o HostKeyAlias=agentbox-x86-64-pc -p "$ssh_port" user@127.0.0.1)
 
 # $1: 失敗時に示すシリアルログの名前
 wait_ssh() {
@@ -125,7 +125,7 @@ log "provision を実行する"
   nix run .#provision -- --yes -i "$vm/id_ed25519" \
     --ssh-port "$ssh_port" --initrd-port "$initrd_port" \
     --luks-passphrase-file "$vm/luks" --password-file "$vm/password" \
-    agentbox 127.0.0.1
+    agentbox-x86-64-pc 127.0.0.1
 ) &
 provision_job=$!
 
@@ -171,7 +171,7 @@ start_vm unlock
 (
   cd "$src" || exit 1
   { sleep 600; printf '%s\n' test-luks-passphrase; sleep 30; } |
-    script -qec "nix run .#unlock -- -i '$vm/id_ed25519' --initrd-port '$initrd_port' agentbox 127.0.0.1" /dev/null
+    script -qec "nix run .#unlock -- -i '$vm/id_ed25519' --initrd-port '$initrd_port' agentbox-x86-64-pc 127.0.0.1" /dev/null
 ) &
 unlock_job=$!
 wait_ssh unlock
@@ -179,4 +179,4 @@ kill "$unlock_job" 2>/dev/null || true
 "${ssh_test[@]}" 'journalctl -b -o cat | grep -E "TPM2|Cryptography Setup for crypted"' || true
 poweroff_vm
 
-log "成功: agentbox の導入、Secure Boot、TPM2 による自動解除、unlock による解除を確認した"
+log "成功: agentbox-x86-64-pc の導入、Secure Boot、TPM2 による自動解除、unlock による解除を確認した"

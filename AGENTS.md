@@ -53,7 +53,7 @@ tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH
 tests/provision/                 nix run .#test-provision（リモート導入の VM 通し検証、Secure Boot・TPM2）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
-docs/remote-setup.md             画面を接続しない機器（agentbox・agentbox-pi）へのリモート導入手順
+docs/remote-setup.md             画面を接続しない機器（agentbox-x86-64-pc・agentbox-aarch64-rpi5）へのリモート導入手順
 docs/gaming.md                   ゲーム環境（専用ユーザ・Steam・VRChat・WiVRn）の隔離方針と運用手順
 docs/vm.md                       VM・コンテナによる手元検証の手順と再現範囲
 container/                       home/user.nix を検証する OCI イメージ（home-manager standalone）

@@ -10,7 +10,7 @@
     ../../modules/nixos/ssh.nix
   ];
 
-  networking.hostName = "agentbox";
+  networking.hostName = "agentbox-x86-64-pc";
 
   remoteHost = {
     bootPartition = "/dev/disk/by-partlabel/disk-main-ESP";

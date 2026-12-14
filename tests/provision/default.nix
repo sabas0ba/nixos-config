@@ -28,5 +28,5 @@ writeShellApplication {
   ];
   runtimeEnv.OVMF_FD = "${OVMFFull.fd}/FV";
   text = builtins.readFile ./test.sh;
-  meta.description = "nix run .#provision による agentbox の導入を VM で検証する";
+  meta.description = "nix run .#provision による agentbox-x86-64-pc の導入を VM で検証する";
 }

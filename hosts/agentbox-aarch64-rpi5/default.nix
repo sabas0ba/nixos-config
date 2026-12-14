@@ -18,7 +18,7 @@
     ../../modules/nixos/ssh.nix
   ];
 
-  networking.hostName = "agentbox-pi";
+  networking.hostName = "agentbox-aarch64-rpi5";
 
   boot.loader = {
     # base.nix の UEFI 向け設定を、Raspberry Pi のファームウェアが直接カーネルを読む方式に置き換える。

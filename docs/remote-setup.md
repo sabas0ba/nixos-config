@@ -1,6 +1,6 @@
 # 画面を接続しない機器へのリモート導入
 
-画面・キーボードを接続しない小型機（エージェント常駐用の `agentbox`、`agentbox-pi`）へ、
+画面・キーボードを接続しない小型機（エージェント常駐用の `agentbox-x86-64-pc`、`agentbox-aarch64-rpi5`）へ、
 メイン PC から LAN 越しに NixOS を導入する手順である。x86_64 の小型 PC と Raspberry Pi 5 を
 同じ手順で扱う。
 
@@ -14,10 +14,14 @@
 
 ## 対象ホストと構成
 
+ホスト名は `agentbox-<アーキテクチャ>-<機種>` とする。アーキテクチャは nixpkgs の system 名に合わせ、
+ホスト名に使えない下線は `-` に置き換える（`x86-64`、`aarch64`）。機種は汎用の UEFI 機を `pc`、
+Raspberry Pi 5 を `rpi5` とする。
+
 | ホスト | 機種 | 起動方式 | LUKS の解除 |
 |---|---|---|---|
-| `agentbox` | x86_64 の小型 PC（Intel N100 機など、TPM2 搭載） | UEFI + Secure Boot（Lanzaboote） | TPM2 で自動解除。失敗時は initrd の SSH から入力 |
-| `agentbox-pi` | Raspberry Pi 5（NVMe） | ファームウェアが FIRMWARE パーティションのカーネルを直接起動（nixos-raspberrypi） | 起動のたびに initrd の SSH から入力 |
+| `agentbox-x86-64-pc` | x86_64 の小型 PC（Intel N100 機など、TPM2 搭載） | UEFI + Secure Boot（Lanzaboote） | TPM2 で自動解除。失敗時は initrd の SSH から入力 |
+| `agentbox-aarch64-rpi5` | Raspberry Pi 5（NVMe） | ファームウェアが FIRMWARE パーティションのカーネルを直接起動（nixos-raspberrypi） | 起動のたびに initrd の SSH から入力 |
 
 共通の構成要素:
 
@@ -70,7 +74,7 @@ ls result/sd-image/
 
 ```bash
 nix run .#provision -- <host> <address>
-# 例: nix run .#provision -- agentbox 192.168.1.50
+# 例: nix run .#provision -- agentbox-x86-64-pc 192.168.1.50
 ```
 
 `provision` は次を順に行う。対話入力は最初の 3 項目だけである。
@@ -113,7 +117,7 @@ nix run .#provision -- --resume <host> <address>
 
 ## 機種による違い
 
-| 項目 | `agentbox`（x86_64） | `agentbox-pi`（Raspberry Pi 5） |
+| 項目 | `agentbox-x86-64-pc`（x86_64） | `agentbox-aarch64-rpi5`（Raspberry Pi 5） |
 |---|---|---|
 | 起動媒体 | `nix build .#installer-iso`（メイン PC でビルド可能） | `nix build .#packages.aarch64-linux.installer-rpi5`（aarch64 のビルド環境が必要） |
 | システムのビルド場所 | メイン PC（`--build-on auto` の判定） | aarch64 をビルドできない場合は導入先（起動媒体上）でビルドする |
@@ -136,7 +140,7 @@ Raspberry Pi 5 の EEPROM の起動順序が NVMe を含まない場合は、Ras
 
 ## 起動時の LUKS 解除
 
-TPM2 を持たない `agentbox-pi`、または TPM2 による自動解除に失敗した `agentbox` は、
+TPM2 を持たない `agentbox-aarch64-rpi5`、または TPM2 による自動解除に失敗した `agentbox-x86-64-pc` は、
 起動途中（initrd）でパスフレーズの入力を待つ。メイン PC から次で入力する。
 
 ```bash
@@ -170,7 +174,7 @@ TPM2 の鍵が使えなくなった場合（ファームウェア更新、Secure
 
 ## VM での検証
 
-`agentbox` の導入を、Secure Boot（Setup Mode）と TPM2 を備えた QEMU の VM で通しで確かめる。
+`agentbox-x86-64-pc` の導入を、Secure Boot（Setup Mode）と TPM2 を備えた QEMU の VM で通しで確かめる。
 
 ```bash
 nix run .#test-provision
@@ -184,13 +188,14 @@ systemd-boot と UKI が署名済み）、再起動後の TPM2 による自動�
 Raspberry Pi 5 が起動のたびに使う経路と同じである。KVM が使えない環境では TCG で動くため、
 1 時間程度かかる。VM のログは `.work/provision-test/vm/` に残る。
 
-Raspberry Pi 5（`agentbox-pi`）の実機起動は VM で再現できないため、`nix flake check --all-systems`
+Raspberry Pi 5（`agentbox-aarch64-rpi5`）の実機起動は VM で再現できないため、`nix flake check --all-systems`
 による構成の評価と、上記の unlock 経路の確認までを検証範囲とする。
 
 ## 新しいホストの追加
 
-1. `hosts/agentbox/default.nix`（x86_64）または `hosts/agentbox-pi/default.nix`（Raspberry Pi 5）を
-   複製し、`networking.hostName` と必要に応じて `agentDisk.device` を変更する。
+1. `hosts/agentbox-x86-64-pc/default.nix`（x86_64）または `hosts/agentbox-aarch64-rpi5/default.nix`（Raspberry Pi 5）を
+   複製し、`networking.hostName` と必要に応じて `agentDisk.device` を変更する。ホスト名は
+   [対象ホストと構成](#対象ホストと構成)の規則に従う。
 2. `hardware-configuration.nix` は複製元の仮の内容のまま置く（`provision` が置き換える）。
    `ssh_known_hosts` は複製しない。
 3. `flake.nix` の `nixosConfigurations` に `<host> = mkAgentHost "<host>";`
