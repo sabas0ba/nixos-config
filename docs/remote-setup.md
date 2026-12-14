@@ -29,7 +29,7 @@ Raspberry Pi 5 を `rpi5` とする。
 |---|---|
 | `modules/disko/luks-btrfs.nix` | ディスクを起動パーティション（vfat）と LUKS（btrfs: `/`・`/home`・`/nix`）に分割する disko の定義 |
 | `modules/nixos/remote-host.nix` | 起動時から sshd を待ち受ける。initrd でネットワークと SSH（既定ポート 2222）を起動する |
-| `modules/nixos/firmware-boot-partition.nix` | 起動パーティションを Raspberry Pi のファームウェアが読む FIRMWARE パーティション（`/boot/firmware`）とする。`agentbox-aarch64-rpi5` が用いる |
+| `modules/nixos/firmware-boot-partition.nix` | 起動パーティションを Raspberry Pi のファームウェアが読む FIRMWARE パーティション（`/boot/firmware`）とする。`agentbox-aarch64-rpi5` と検証用の `agentbox-aarch64-vm` が用いる |
 | `modules/nixos/installer.nix` | 導入用起動媒体（ISO / SD カードイメージ）。sshd を公開鍵認証のみで待ち受ける |
 | `modules/common/ssh-keys.nix` | 管理用ユーザ・起動媒体の root・initrd の root に登録する公開鍵 |
 | `pkgs/provision/` | `nix run .#provision`（導入）と `nix run .#unlock`（起動時の LUKS 解除） |
@@ -189,8 +189,32 @@ systemd-boot と UKI が署名済み）、再起動後の TPM2 による自動�
 Raspberry Pi 5 が起動のたびに使う経路と同じである。KVM が使えない環境では TCG で動くため、
 1 時間程度かかる。VM のログは `.work/provision-test/vm/` に残る。
 
-Raspberry Pi 5（`agentbox-aarch64-rpi5`）の実機起動は VM で再現できないため、`nix flake check --all-systems`
-による構成の評価と、上記の unlock 経路の確認までを検証範囲とする。
+`agentbox-aarch64-rpi5` の導入は、Raspberry Pi 5 固有の部分を除いて aarch64 の VM で通しで確かめる。
+
+```bash
+nix run .#test-provision -- agentbox-aarch64-vm
+```
+
+`hosts/agentbox-aarch64-vm` は検証専用の構成で、実機には導入しない。`agentbox-aarch64-rpi5` と同じ
+モジュール（ディスク構成、`firmware-boot-partition.nix` による FIRMWARE 起動パーティション、
+initrd の SSH による解除、管理用の SSH）を使い、カーネルと起動方式だけを QEMU の aarch64 汎用 VM
+（`virt` マシン、UEFI、TPM2 なし）向けに置き換える。systemd-boot は `/boot/firmware` に置く。
+aarch64 の起動媒体（`packages.aarch64-linux.installer-iso`）で起動した VM に `provision` で導入し、
+initrd の SSH による初回解除、導入結果の確認（aarch64 で起動、`/boot/firmware` が vfat、
+initrd の SSH ホスト鍵の配置、ルートが LUKS 上、鍵スロットにパスフレーズのみ）、再起動後の
+`nix run .#unlock` による解除を行う。
+
+実行には aarch64 のビルド環境が必要である（x86_64 の NixOS では
+`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`）。カーネルは公式のバイナリキャッシュから
+取得し、構成固有の小さな生成物だけをエミュレーションでビルドする。VM は TCG で動くため、
+`agentbox-x86-64-pc` より時間がかかる。
+
+次の Raspberry Pi 5 固有の部分は VM で再現できないため、実機でのみ確かめられる。
+
+- EEPROM のブートローダから FIRMWARE パーティションの `config.txt` を読み、カーネルを起動する経路
+  （nixos-raspberrypi の `raspberry-pi.bootloader = "kernel"`）
+- Raspberry Pi 向けカーネル（`linux_rpi-bcm2712`）と、PCIe 接続の NVMe からの起動
+- RP1 経由の内蔵有線 NIC（`macb`）による initrd のネットワーク
 
 ## 新しいホストの追加
 

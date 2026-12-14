@@ -2,7 +2,7 @@
 # （/boot/firmware、vfat）とする設定。initrd の SSH ホスト鍵もこのパーティションに置く。
 #
 # modules/disko/luks-btrfs.nix と modules/nixos/remote-host.nix の選択肢を設定する。
-# agentbox-aarch64-rpi5 で用いる。
+# agentbox-aarch64-rpi5 と、その導入手順を検証する agentbox-aarch64-vm で用いる。
 { lib, ... }:
 {
   agentDisk.boot = {

@@ -1,4 +1,4 @@
-# `nix run .#test-provision`: pkgs/provision による導入を QEMU の VM で通しで確かめる
+# `nix run .#test-provision [-- agentbox-aarch64-vm]`: pkgs/provision による導入を QEMU の VM で通しで確かめる
 # （docs/remote-setup.md「VM での検証」）。
 {
   writeShellApplication,
@@ -26,7 +26,11 @@ writeShellApplication {
     swtpm
     util-linux
   ];
-  runtimeEnv.OVMF_FD = "${OVMFFull.fd}/FV";
+  runtimeEnv = {
+    OVMF_FD = "${OVMFFull.fd}/FV";
+    # aarch64 の UEFI ファームウェア（edk2-aarch64-code.fd、edk2-arm-vars.fd）。
+    QEMU_FIRMWARE = "${qemu}/share/qemu";
+  };
   text = builtins.readFile ./test.sh;
-  meta.description = "nix run .#provision による agentbox-x86-64-pc の導入を VM で検証する";
+  meta.description = "nix run .#provision による agentbox-x86-64-pc / agentbox-aarch64-vm の導入を VM で検証する";
 }
