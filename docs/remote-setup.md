@@ -29,6 +29,7 @@ Raspberry Pi 5 を `rpi5` とする。
 |---|---|
 | `modules/disko/luks-btrfs.nix` | ディスクを起動パーティション（vfat）と LUKS（btrfs: `/`・`/home`・`/nix`）に分割する disko の定義 |
 | `modules/nixos/remote-host.nix` | 起動時から sshd を待ち受ける。initrd でネットワークと SSH（既定ポート 2222）を起動する |
+| `modules/nixos/firmware-boot-partition.nix` | 起動パーティションを Raspberry Pi のファームウェアが読む FIRMWARE パーティション（`/boot/firmware`）とする。`agentbox-aarch64-rpi5` が用いる |
 | `modules/nixos/installer.nix` | 導入用起動媒体（ISO / SD カードイメージ）。sshd を公開鍵認証のみで待ち受ける |
 | `modules/common/ssh-keys.nix` | 管理用ユーザ・起動媒体の root・initrd の root に登録する公開鍵 |
 | `pkgs/provision/` | `nix run .#provision`（導入）と `nix run .#unlock`（起動時の LUKS 解除） |

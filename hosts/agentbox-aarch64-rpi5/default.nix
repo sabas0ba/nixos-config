@@ -14,6 +14,7 @@
     nixos-raspberrypi.nixosModules.raspberry-pi-5.base
     ../../modules/disko/luks-btrfs.nix
     ../../modules/nixos/base.nix
+    ../../modules/nixos/firmware-boot-partition.nix
     ../../modules/nixos/remote-host.nix
     ../../modules/nixos/ssh.nix
   ];
@@ -27,17 +28,8 @@
     raspberry-pi.bootloader = "kernel";
   };
 
-  agentDisk.boot = {
-    name = "FIRMWARE";
-    # nixos-raspberrypi のブートローダが世代ごとのカーネルと initrd を置く場所。
-    mountpoint = "/boot/firmware";
-  };
-
-  remoteHost = {
-    bootPartition = "/dev/disk/by-partlabel/disk-main-FIRMWARE";
-    # Raspberry Pi 5 の内蔵有線 NIC（RP1 経由の Cadence GEM）のドライバ。
-    initrdNetworkModules = [ "macb" ];
-  };
+  # Raspberry Pi 5 の内蔵有線 NIC（RP1 経由の Cadence GEM）のドライバ。
+  remoteHost.initrdNetworkModules = [ "macb" ];
 
   system.stateVersion = "26.05";
 }
