@@ -255,8 +255,16 @@ install_system() {
 
   step "ディスクを初期化する（disko）"
   printf '%s' "$luks_pass" | installer_ssh 'umask 077; cat > /tmp/secret.key'
-  "${na[@]}" disko "${na_opts[@]}" --generate-hardware-config nixos-generate-config "$hw_config"
+  if ! "${na[@]}" disko "${na_opts[@]}"; then
+    installer_ssh 'rm -f /tmp/secret.key' || true
+    die "ディスクの初期化に失敗した"
+  fi
   installer_ssh 'rm -f /tmp/secret.key'
+
+  # nixos-anywhere の接続はホスト鍵を検証しないため、評価に読み込むファイルはこちらの接続で取得する。
+  step "hardware-configuration.nix を生成する"
+  installer_ssh 'nixos-generate-config --no-filesystems --root /mnt --show-hardware-config' >"$work/hardware-configuration.nix"
+  cp "$work/hardware-configuration.nix" "$hw_config"
 
   step "ホスト鍵を導入先で生成する"
   installer_ssh "set -eu

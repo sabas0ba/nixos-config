@@ -75,7 +75,7 @@ nix run .#provision -- <host> <address>
 1. 接続先が起動媒体であること、アーキテクチャ、導入先ディスク、（x86_64 では）Setup Mode を確かめる。
 2. ディスク消去の確認としてホスト名を入力させる。
 3. LUKS のパスフレーズと `user` のパスワード（sudo 用）を入力させる。
-4. nixos-anywhere でディスクを初期化し、`hosts/<host>/hardware-configuration.nix` を生成する。
+4. nixos-anywhere でディスクを初期化し、`hosts/<host>/hardware-configuration.nix` を生成する（ホスト鍵を固定した接続で取得する）。
 5. sshd と initrd の SSH のホスト鍵を導入先で生成し、公開鍵を `hosts/<host>/ssh_known_hosts` に記録する。
 6. x86_64 では Secure Boot の署名鍵を導入先で生成する（`/var/lib/sbctl`）。
 7. NixOS を導入し、`user` のパスワードを設定する。
