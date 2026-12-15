@@ -10,8 +10,9 @@
 # 3. provision を実行し、電源断の後は ISO を外して起動し、初回解除（x86_64 は TPM2 への鍵登録まで）を進める。
 # 4. 導入結果を確かめ、再起動して解除の経路を確かめる。
 #
-# VM と実行環境のアーキテクチャが同じで KVM があれば使い、なければ TCG で動かす。
-# aarch64 の構成のビルドには aarch64 のビルド環境が必要。
+# 実行環境は x86_64-linux（apps は x86_64-linux のみ定義）。aarch64 の構成は binfmt などの
+# aarch64 のビルド環境でビルドする。VM と実行環境のアーキテクチャが同じで KVM があれば使い、
+# なければ TCG で動かす。
 
 host="${1:-agentbox-x86-64-pc}"
 case "$host" in
@@ -106,8 +107,9 @@ start_vm() {
       -drive if=pflash,format=raw,unit=0,readonly=on,file="$OVMF_FD/OVMF_CODE.fd"
       -device e1000e,netdev=n0)
   else
+    # GICv3 のみの実機の KVM でも動くよう、GIC は使える最新の版にする。
     # shellcheck disable=SC2054 # QEMU の引数はカンマ区切り
-    machine_args=(qemu-system-aarch64 -machine virt
+    machine_args=(qemu-system-aarch64 -machine virt,gic-version=max
       -drive if=pflash,format=raw,unit=0,readonly=on,file="$QEMU_FIRMWARE/edk2-aarch64-code.fd"
       -device virtio-net-pci,netdev=n0)
   fi
