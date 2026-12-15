@@ -1,10 +1,6 @@
-# agentbox-aarch64-rpi5 の導入手順を検証するための構成（tests/provision、docs/remote-setup.md「VM での検証」）。
-# 実機には導入しない。
-#
-# agentbox-aarch64-rpi5 と同じモジュール（ディスク構成、FIRMWARE 起動パーティション、initrd の SSH
-# による解除、管理用の SSH）を使い、Raspberry Pi 5 固有の部分（カーネル、ファームウェアによる起動、
-# NIC ドライバ）だけを QEMU の aarch64 汎用 VM（virt マシン、UEFI）向けに置き換える。
-# systemd-boot は FIRMWARE パーティション（/boot/firmware）に置く。
+# agentbox-aarch64-rpi5 の導入手順を検証する構成（tests/provision）。実機には導入しない。
+# agentbox-aarch64-rpi5 と同じモジュールを使い、カーネル・起動方式・NIC ドライバだけを
+# QEMU の virt マシン（UEFI）向けにする。systemd-boot は /boot/firmware に置く。
 {
   imports = [
     ./hardware-configuration.nix
@@ -19,7 +15,7 @@
 
   boot = {
     loader.efi.efiSysMountPoint = "/boot/firmware";
-    # VM のシリアルポート（PL011）にも起動ログを出す。最後に指定した tty0 が主コンソールになる。
+    # シリアルポート（PL011）にも起動ログを出す。最後の tty0 が主コンソール。
     kernelParams = [
       "console=ttyAMA0,115200"
       "console=tty0"

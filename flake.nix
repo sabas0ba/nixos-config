@@ -143,8 +143,7 @@
           ];
         };
 
-      # agentbox-aarch64-rpi5 の導入手順を aarch64 の汎用 UEFI VM で検証するための構成（tests/provision）。
-      # 対象のアーキテクチャは hosts/agentbox-aarch64-vm/hardware-configuration.nix で決まる。
+      # agentbox-aarch64-rpi5 の導入手順を aarch64 の UEFI VM で検証する構成（tests/provision）。
       agentboxAarch64Vm = nixpkgs.lib.nixosSystem {
         modules = commonModules ++ [
           ./hosts/agentbox-aarch64-vm
@@ -239,7 +238,7 @@
         o25l = mkHost "o25l";
         agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
         agentbox-aarch64-rpi5 = mkPiHost "agentbox-aarch64-rpi5";
-        # 検証専用（実機には導入しない）。
+        # 検証専用。
         agentbox-aarch64-vm = agentboxAarch64Vm;
       };
 
@@ -264,11 +263,11 @@
         };
       };
 
-      # aarch64 向けの導入用起動媒体。いずれも aarch64 のビルド環境が必要（docs/remote-setup.md）。
+      # aarch64 向けの導入用起動媒体。aarch64 のビルド環境が必要。
       packages.aarch64-linux = {
         # Raspberry Pi 5 向け（SD カードイメージ）。
         installer-rpi5 = installerRpi5.config.system.build.sdImage;
-        # UEFI 機向け（ISO）。agentbox-aarch64-vm の検証（tests/provision）に使う。
+        # UEFI 機向け（ISO）。agentbox-aarch64-vm の検証に使う。
         installer-iso = (mkInstallerIso "aarch64-linux").config.system.build.isoImage;
       };
 

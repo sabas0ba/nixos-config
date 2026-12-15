@@ -1,5 +1,4 @@
-# `nix run .#test-provision [-- agentbox-aarch64-vm]`: pkgs/provision による導入を QEMU の VM で通しで確かめる
-# （docs/remote-setup.md「VM での検証」）。
+# nix run .#test-provision [-- agentbox-aarch64-vm]: 導入を QEMU の VM で通しで確かめる（docs/remote-setup.md）。
 {
   writeShellApplication,
   coreutils,
