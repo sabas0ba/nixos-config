@@ -256,7 +256,7 @@
         inherit (provisionTools) provision unlock;
         # x86_64 機向けの導入用起動媒体。
         installer-iso = installerIso.config.system.build.isoImage;
-        # agentbox-x86-64-gce の GCE 取り込み用イメージ（docs/remote-setup.md）。
+        # agentbox-x86-64-gce の取り込み用イメージ（docs/gce.md）。
         gce-image = agentboxX86_64Gce.config.system.build.gceImage;
         antigravity-cli = antigravityCli;
         claude-code = claudeCode;
@@ -305,7 +305,7 @@
             program = nixpkgs.lib.getExe test;
             inherit (test) meta;
           };
-        # agentbox-x86-64-gce のイメージを 1 GiB メモリの VM で起動して検証する（tests/gce）。
+        # GCE 用イメージの起動検証（1 GiB メモリの VM）。
         test-gce-image =
           let
             test = pkgs.callPackage ./tests/gce { };

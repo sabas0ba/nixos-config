@@ -1,19 +1,14 @@
-# agentbox-x86-64-gce の GCE 取り込み用イメージ（gce-image）を QEMU の VM で起動して確かめる。
+# agentbox-x86-64-gce のイメージ（gce-image）を QEMU の VM で起動して確かめる。
 #
-# 1. 作業ツリーを .work/gce-test/src に複製し、複製側の modules/common/ssh-keys.nix に
-#    検証用の公開鍵を加える（元の作業ツリーは変更しない）。
-# 2. 複製からイメージをビルドし、取り出した disk.raw を 10 GiB に広げる。
-# 3. e2-micro と同じ 2 vCPU・1 GiB メモリ、virtio-scsi のディスク、virtio-net の NIC、
-#    UEFI（Secure Boot なし）の VM で起動する。
-# 4. シリアルコンソールに出力されたホスト公開鍵で検証した SSH 接続（公開鍵による root と
-#    user）、sshd とファイアウォール、ルートの拡張、スワップ、GCE のゲストエージェントを
-#    含まないことを確かめる。
-# 5. 手元でビルドした構成を `nixos-rebuild switch --target-host root@...` で適用できることを
-#    確かめる（複製側の構成に確認用のファイルを 1 つ加えて適用する）。
-# 6. 再起動し、ESP の既定の起動パスから新しい世代で起動できること、ホスト鍵が変わらないことを
-#    確かめる。
+# 1. 作業ツリーを .work/gce-test/src に複製し、複製側にだけ検証用の公開鍵を加える。
+# 2. イメージをビルドし、disk.raw を 10 GiB に広げる。
+# 3. 2 vCPU・1 GiB メモリ、virtio-scsi、virtio-net、UEFI の VM で起動する。
+# 4. シリアル出力のホスト鍵で検証した SSH（root・user）、sshd とファイアウォール、ルートの拡張、
+#    スワップ、ゲストエージェントがないことを確かめる。
+# 5. 確認用ファイルを加えた構成を nixos-rebuild switch --target-host で適用する。
+# 6. 再起動し、新しい世代で起動すること、ホスト鍵が変わらないことを確かめる。
 #
-# KVM が使える場合は使い、それ以外は TCG（ソフトウェアエミュレーション）で動かす。
+# KVM がなければ TCG で動かす。
 
 host=agentbox-x86-64-gce
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -23,7 +18,7 @@ top="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 base="$top/.work/gce-test"
 src="$base/src"
 vm="$base/vm"
-# 再起動しても同じ QEMU のプロセスで動き続けるため、シリアルの出力は 1 つのファイルに続けて記録される。
+# 再起動しても QEMU のプロセスは同じため、シリアル出力は 1 つのファイルに続けて記録される。
 serial="$vm/serial.log"
 ssh_port="${TEST_SSH_PORT:-10422}"
 
@@ -77,22 +72,19 @@ start_vm() {
   qemu_job=$!
 }
 
-# ホスト鍵は初回起動時に生成され、シリアルコンソールに出力される（modules/nixos/gce.nix）。
-# GCE で get-serial-port-output から known_hosts を作る手順と同じく、シリアルの出力から
-# known_hosts を作り、その鍵で検証する。
+# GCE での手順と同じく、シリアル出力から known_hosts を作って検証する。
 ssh_opts=(-i "$vm/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
   -o UserKnownHostsFile="$vm/known_hosts" -o StrictHostKeyChecking=yes
   -o HostKeyAlias="$host" -p "$ssh_port")
 ssh_root=(ssh "${ssh_opts[@]}" root@127.0.0.1)
 ssh_user=(ssh "${ssh_opts[@]}" user@127.0.0.1)
 
-# シリアルの出力に含まれるホスト公開鍵の行（known_hosts の形）を出力順に表示する。
+# シリアル出力のホスト公開鍵の行（known_hosts の形）を出力順に表示する。
 host_key_lines() {
   grep -ao 'ssh-host-key: .*' "$serial" 2>/dev/null | tr -d '\r' | cut -d' ' -f2- || true
 }
 
-# $1: 待つホスト公開鍵の出力の数（起動ごとに 1 つ以上出力される）。その数の出力を待ち、
-# 最新の出力で known_hosts を作り直して、SSH で接続できるまで待つ。
+# $1: 待つホスト鍵の行数（起動ごとに 1 行以上）。最新の行で known_hosts を作り直し、接続を待つ。
 wait_ssh() {
   local start
   start=$(date +%s)

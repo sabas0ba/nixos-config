@@ -1,5 +1,4 @@
-# `nix run .#test-gce-image`: agentbox-x86-64-gce のイメージを QEMU の VM で起動して確かめる
-# （docs/remote-setup.md「VM での検証」）。
+# nix run .#test-gce-image: agentbox-x86-64-gce のイメージを QEMU の VM で起動して確かめる（docs/gce.md）。
 {
   writeShellApplication,
   coreutils,
