@@ -1,14 +1,11 @@
-# 画面・キーボードを接続せずに LAN 越しで運用するホスト向けの設定。
+# 画面を接続せず LAN 越しに運用するホストの設定。
 #
-# - 起動時から sshd を待ち受ける（ssh.nix の「通常停止」を上書きする）。
-# - initrd でネットワークと SSH を起動し、LUKS のパスフレーズを LAN 越しに入力できるようにする。
-#   TPM2 で自動解除するホストでは、自動解除に失敗した場合の入力経路となる。
+# - sshd を起動時から待ち受ける（ssh.nix の通常停止を上書き）。
+# - initrd の SSH で LUKS のパスフレーズを受け付ける。TPM2 自動解除の失敗時もこの経路を使う。
 #
-# initrd の SSH ホスト鍵は Nix store にも initrd イメージにも含めない。導入時
-# （pkgs/provision）に暗号化されていない起動パーティション（ESP または Raspberry Pi の
-# FIRMWARE パーティション）へ生成し、initrd の起動時にそこから読み出す。起動パーティションは
-# 暗号化されないため、機器を物理的に入手できる者はこの鍵を読める。initrd の SSH 接続先が
-# 正規の機器であることは、この前提の範囲でのみ保証される（docs/remote-setup.md）。
+# initrd の SSH ホスト鍵は、導入時に起動パーティション（ESP または FIRMWARE）へ生成し、起動時に読む。
+# Nix store と initrd イメージには含めない。起動パーティションは暗号化しないため、
+# 機器を物理的に入手した者は鍵を読める（docs/remote-setup.md）。
 {
   config,
   lib,
@@ -37,8 +34,7 @@ in
       type = lib.types.port;
       default = 2222;
       description = ''
-        initrd の SSH の待ち受けポート。通常起動後の sshd（22）とホスト鍵が異なるため、
-        接続元の known_hosts で別のエントリとして扱えるようポートを分ける。
+        initrd の SSH の待ち受けポート。通常起動後の sshd とホスト鍵が異なるため分ける。
       '';
     };
 
@@ -50,8 +46,7 @@ in
   };
 
   config = {
-    # 導入後の初回起動から LAN 越しに接続できるよう、起動時に待ち受ける。
-    # ssh.nix は mkForce（優先度 50）で無効化しているため、それより強い優先度で上書きする。
+    # 初回起動から接続できるよう常時起動する。ssh.nix の mkForce（優先度 50）より優先する。
     systemd.services.sshd.wantedBy = lib.mkOverride 40 [ "multi-user.target" ];
 
     boot.initrd = {
@@ -61,16 +56,16 @@ in
 
       network = {
         enable = true;
-        # 通常起動後は NetworkManager が NIC を設定するため、initrd で得たアドレスを残さない。
+        # 通常起動後は NetworkManager が設定するため、initrd のアドレスを消す。
         flushBeforeStage2 = true;
         udhcpc.enable = false;
 
         ssh = {
           enable = true;
           port = cfg.initrdSshPort;
-          # 管理用ユーザと同じ公開鍵で initrd の root に接続する。
+          # 管理用ユーザと同じ公開鍵。
           authorizedKeys = config.users.users.user.openssh.authorizedKeys.keys;
-          # ホスト鍵は Nix store を経由させず、下記の initrd-ssh-host-key で配置する。
+          # ホスト鍵は Nix store を通さず、initrd-ssh-host-key で配置する。
           hostKeys = [ ];
           ignoreEmptyHostKeys = true;
           extraConfig = ''
@@ -80,18 +75,17 @@ in
       };
 
       systemd = {
-        # TPM2 による自動解除と initrd の SSH は systemd ベースの initrd を前提とする。
+        # TPM2 自動解除と initrd の SSH に必要。
         enable = true;
 
         network.networks."10-wired" = {
           matchConfig.Type = "ether";
           networkConfig.DHCP = "yes";
-          # ルータの MAC アドレスによる固定割り当てが initrd でも効くよう、
-          # DHCP のクライアント識別子に MAC アドレスを使う。
+          # ルータの MAC アドレスによる固定割り当てを initrd でも効かせる。
           dhcpV4Config.ClientIdentifier = "mac";
         };
 
-        # 起動パーティションを読み取り専用でマウントし、ホスト鍵を tmpfs（/run）へ複写する。
+        # 起動パーティションを読み取り専用でマウントし、ホスト鍵を /run へ複写する。
         services.initrd-ssh-host-key = {
           description = "Copy the initrd SSH host key from the boot partition";
           wantedBy = [ "sshd.service" ];

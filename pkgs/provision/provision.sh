@@ -1,10 +1,8 @@
-# nixosConfigurations.<host> を、導入用起動媒体で起動した機器へ LAN 越しに導入する。
-# 手順と前提は docs/remote-setup.md を参照。
+# 導入用起動媒体で起動した機器へ nixosConfigurations.<host> を導入する（docs/remote-setup.md）。
 #
-# 秘密情報（LUKS パスフレーズ、管理用ユーザのパスワード）はシェル変数にのみ保持し、
-# 導入先へは本スクリプト自身の SSH 接続（ホスト鍵を記録・検証する）の標準入力で渡す。
-# nixos-anywhere の SSH 接続はホスト鍵を検証しないため、ディスク初期化用スクリプトと
-# システムの閉包（いずれも秘密情報を含まない）の転送にのみ用いる。
+# 秘密情報（LUKS パスフレーズ、user のパスワード）はシェル変数にのみ置き、ホスト鍵を検証する
+# 本スクリプトの SSH 接続の標準入力で渡す。ホスト鍵を検証しない nixos-anywhere の接続は、
+# 秘密情報を含まないディスク初期化スクリプトと閉包の転送にのみ使う。
 
 usage() {
   cat <<'USAGE'
@@ -112,9 +110,9 @@ tpm="$(field tpm)"
 [ -n "$initrd_port" ] || initrd_port="$(field initrdPort)"
 
 # ---- SSH 接続 ----------------------------------------------------------------
-# 導入用起動媒体のホスト鍵は起動ごとに変わるため、初回接続時の鍵を一時ファイルに記録し、
-# 以降の接続はその鍵で検証する。導入後のホスト鍵と initrd のホスト鍵は導入時に生成して
-# hosts/<host>/ssh_known_hosts に記録し、アドレスに依存しない別名（HostKeyAlias）で検証する。
+# 起動媒体のホスト鍵は起動ごとに変わるため、初回接続時の鍵を一時ファイルに記録して以降を検証する。
+# 導入後と initrd のホスト鍵は導入時に生成して hosts/<host>/ssh_known_hosts に記録し、
+# HostKeyAlias で検証する。
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 ssh_base=(-o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 -o BatchMode=yes)
@@ -130,14 +128,14 @@ initrd_opts() {
   printf '%s\n' -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=yes \
     -o HostKeyAlias="$host-initrd" -o HostKeyAlgorithms=ssh-ed25519 -p "$initrd_port"
 }
-# 引数は導入先で実行するコマンドであり、呼び出し側で展開してから渡す。
+# 引数は導入先で実行するコマンド（呼び出し側で展開済み）。
 # shellcheck disable=SC2029
 initrd_ssh() {
   local opts
   mapfile -t opts < <(initrd_opts)
   ssh "${ssh_base[@]}" "${opts[@]}" "root@$target" "$@"
 }
-# パスフレーズの入力待ちに応答する（入力は標準入力から端末として渡す）。
+# パスフレーズの入力待ちに、標準入力を端末として渡して応答する。
 initrd_ssh_tty() {
   local opts
   mapfile -t opts < <(initrd_opts)
@@ -149,8 +147,7 @@ system_ssh() {
     -p "$ssh_port" "user@$target" "$@"
 }
 
-# 接続できるまで待つ。対話実行では、一定時間で接続できない場合に新しいアドレスを尋ねる
-# （再起動後に DHCP で別のアドレスが割り当てられた場合）。
+# 接続できるまで待つ。対話実行で一定時間つながらない場合は、新しいアドレスを尋ねる。
 wait_for() {
   local what="$1"
   shift
@@ -292,8 +289,7 @@ install_system() {
 
   if [ "$secure_boot" = true ] && [ "$enroll" -eq 1 ]; then
     step "Secure Boot の鍵をファームウェアに登録する"
-    # Microsoft の鍵を含めて登録する（外付け機器のオプション ROM が Microsoft 署名のため）。
-    # ファームウェアが既定の鍵（dbDefault）を持つ場合はそれも残す。
+    # オプション ROM 用に Microsoft の鍵も登録し、ファームウェア既定の鍵（dbDefault）も残す。
     # shellcheck disable=SC2016 # 導入先のシェルで展開する
     installer_ssh 'set -eu
       opts=--microsoft

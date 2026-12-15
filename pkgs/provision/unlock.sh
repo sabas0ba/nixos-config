@@ -1,6 +1,5 @@
-# 起動途中（initrd）の機器に SSH で接続し、LUKS のパスフレーズを入力する。
-# TPM2 を持たないホスト（agentbox-aarch64-rpi5）の起動ごと、または TPM2 による自動解除に
-# 失敗した場合に用いる。ホスト鍵は導入時に記録した hosts/<host>/ssh_known_hosts で検証する。
+# 起動途中（initrd）の機器へ SSH で接続し、LUKS のパスフレーズを入力する。
+# ホスト鍵は hosts/<host>/ssh_known_hosts で検証する。
 
 usage() {
   cat <<'USAGE'

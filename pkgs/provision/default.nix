@@ -1,4 +1,4 @@
-# `nix run .#provision` / `nix run .#unlock` の実体（docs/remote-setup.md）。
+# nix run .#provision・.#unlock の実体（docs/remote-setup.md）。
 {
   lib,
   writeShellApplication,

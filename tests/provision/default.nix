@@ -1,5 +1,4 @@
-# `nix run .#test-provision`: pkgs/provision による導入を QEMU の VM で通しで確かめる
-# （docs/remote-setup.md「VM での検証」）。
+# nix run .#test-provision: 導入を QEMU の VM で通しで確かめる（docs/remote-setup.md）。
 {
   writeShellApplication,
   coreutils,
