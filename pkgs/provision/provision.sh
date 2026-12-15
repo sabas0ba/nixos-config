@@ -254,6 +254,8 @@ install_system() {
   fi
 
   step "ディスクを初期化する（disko）"
+  # 再実行時に、前回の /mnt/var/lib/sbctl への bind mount を外しておく。
+  installer_ssh 'umount /var/lib/sbctl 2>/dev/null || true'
   printf '%s' "$luks_pass" | installer_ssh 'umask 077; cat > /tmp/secret.key'
   if ! "${na[@]}" disko "${na_opts[@]}"; then
     installer_ssh 'rm -f /tmp/secret.key' || true
@@ -285,7 +287,8 @@ install_system() {
     step "Secure Boot の署名鍵を導入先で生成する"
     installer_ssh 'set -eu
       mkdir -p /mnt/var/lib/sbctl /var/lib/sbctl
-      mountpoint -q /var/lib/sbctl || mount --bind /mnt/var/lib/sbctl /var/lib/sbctl
+      umount /var/lib/sbctl 2>/dev/null || true
+      mount --bind /mnt/var/lib/sbctl /var/lib/sbctl
       sbctl create-keys'
   fi
 
