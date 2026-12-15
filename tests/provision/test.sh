@@ -4,6 +4,7 @@
 # 2. 複製から ISO をビルドし、NVMe・TPM2・Setup Mode の UEFI を持つ VM で起動する。
 # 3. provision を実行し、電源断の後は ISO を外して起動し、初回解除と TPM2 への鍵登録まで進める。
 # 4. 導入結果を確かめ、再起動して TPM2 で自動解除されることを確かめる。
+# 5. 起動済みの状態で provision --resume を再実行し、鍵スロットが重複しないことを確かめる。
 #
 # KVM がなければ TCG で動かす。
 
@@ -156,6 +157,20 @@ poweroff_vm
 start_vm tpm-boot
 wait_ssh tpm-boot
 "${ssh_test[@]}" 'journalctl -b -o cat | grep -E "TPM2|Cryptography Setup for crypted"' || true
+
+log "起動済みの状態で provision --resume を再実行し、鍵スロットが重複しないことを確かめる"
+(
+  cd "$src" || exit 1
+  nix run .#provision -- --resume -i "$vm/id_ed25519" \
+    --ssh-port "$ssh_port" --initrd-port "$initrd_port" \
+    --luks-passphrase-file "$vm/luks" --password-file "$vm/password" \
+    agentbox-x86-64-pc 127.0.0.1
+)
+# shellcheck disable=SC2016 # VM 側のシェルで展開する
+"${ssh_test[@]}" 'set -eu
+  printf "%s\n" test-user-password | sudo -S -p "" systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks | tee "$HOME/slots" >&2
+  [ "$(grep -cw recovery "$HOME/slots")" -eq 1 ]
+  [ "$(grep -cw tpm2 "$HOME/slots")" -eq 1 ]'
 poweroff_vm
 
 # Raspberry Pi 5 と同じ initrd の SSH による解除経路を確かめる。
@@ -174,4 +189,4 @@ kill "$unlock_job" 2>/dev/null || true
 "${ssh_test[@]}" 'journalctl -b -o cat | grep -E "TPM2|Cryptography Setup for crypted"' || true
 poweroff_vm
 
-log "成功: agentbox-x86-64-pc の導入、Secure Boot、TPM2 による自動解除、unlock による解除を確認した"
+log "成功: agentbox-x86-64-pc の導入、Secure Boot、TPM2 による自動解除、--resume の再実行、unlock による解除を確認した"
