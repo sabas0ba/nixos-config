@@ -310,6 +310,16 @@
             program = nixpkgs.lib.getExe test;
             inherit (test) meta;
           };
+        # agentbox-x86-64-gce のイメージを 1 GiB メモリの VM で起動して検証する（tests/gce）。
+        test-gce-image =
+          let
+            test = pkgs.callPackage ./tests/gce { };
+          in
+          {
+            type = "app";
+            program = nixpkgs.lib.getExe test;
+            inherit (test) meta;
+          };
       };
 
       formatter.${system} = pkgs.writeShellApplication {

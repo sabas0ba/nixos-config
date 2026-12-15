@@ -53,6 +53,7 @@ pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケ
 pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケージ
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
 tests/provision/                 nix run .#test-provision（リモート導入の VM 通し検証、Secure Boot・TPM2）
+tests/gce/                       nix run .#test-gce-image（GCE 取り込み用イメージの VM 起動検証）
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 docs/remote-setup.md             画面を接続しない機器（agentbox-x86-64-pc・agentbox-aarch64-rpi5）へのリモート導入手順

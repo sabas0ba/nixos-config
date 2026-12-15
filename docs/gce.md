@@ -9,6 +9,7 @@ Google Cloud の無料枠の e2-micro（2 vCPU、メモリ 1 GB）で動かす�
 - [導入手順](#導入手順)
 - [構成の更新](#構成の更新)
 - [安全上の前提](#安全上の前提)
+- [VM での検証](#vm-での検証)
 
 ## 構成
 
@@ -129,3 +130,25 @@ NIX_SSHOPTS="-o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts -o 
   root にはなれない。
 - メタデータによる SSH 鍵の配布と OS Login を使わないため、Google Cloud のコンソールや
   `gcloud compute ssh` からは接続できない。接続できなくなった場合はインスタンスを作り直す。
+
+## VM での検証
+
+イメージを、e2-micro と同じ 2 vCPU・1 GiB メモリの QEMU の VM（UEFI、virtio-scsi のディスク、
+virtio-net の NIC）で起動して確かめる。
+
+```bash
+nix run .#test-gce-image
+```
+
+作業ツリーを `.work/gce-test/src` に複製し、複製側にのみ検証用の公開鍵を加えてイメージをビルドする。
+取り出した `disk.raw` を 10 GiB に広げて起動し、シリアルコンソールに出力されたホスト公開鍵で検証した
+SSH 接続（`root` と `user`）、`user` が sudo を使えないこと、sshd とファイアウォールの設定、
+ルートの拡張、スワップ、GCE のゲストエージェントを含まないことを確かめる。続けて、手元でビルドした
+構成を `nixos-rebuild switch --target-host` で適用し、再起動後に新しい世代で起動すること、
+ホスト鍵が変わらないことを確かめる。VM のログは `.work/gce-test/vm/` に残る。
+
+次の項目は VM で再現できないため、GCE 上でのみ確かめられる。
+
+- GCE の UEFI ファームウェアによる起動と、GCE が接続する仮想デバイス（ディスク・NIC）の認識
+- シリアルコンソールの出力の取得（`get-serial-port-output`）
+- GCE の DHCP とメタデータサーバによる時刻同期

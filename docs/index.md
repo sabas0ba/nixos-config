@@ -112,7 +112,7 @@ flowchart LR
 | `container/` | Home Manager 環境（CLI 部分）を検証する OCI イメージ定義 | そのまま流用可能 |
 | `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・FW・mDNS・telemetry ポリシー等） | そのまま流用可能 |
 | `pkgs/provision/`・`tests/provision/` | リモート導入（`nix run .#provision`・`.#unlock`）と、その VM 通し検証（`nix run .#test-provision`） | [remote-setup.md](remote-setup.md) を参照 |
-| `modules/nixos/gce.nix` | GCE 向けの設定と取り込み用イメージ（`nix build .#gce-image`） | [gce.md](gce.md) を参照 |
+| `modules/nixos/gce.nix`・`tests/gce/` | GCE 向けの設定と取り込み用イメージ（`nix build .#gce-image`）、その VM での起動検証（`nix run .#test-gce-image`） | [gce.md](gce.md) を参照 |
 | `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） | そのまま流用可能 |
 
 ## 設計仕様
