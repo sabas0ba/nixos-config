@@ -1,8 +1,6 @@
-# 単一ディスクを「起動パーティション（vfat）+ LUKS（btrfs サブボリューム）」に分割する
-# disko の定義。pkgs/provision から nixos-anywhere 経由でディスクの初期化に用いる。
-#
-# パーティションラベルは disko の命名規則により disk-main-<名前> となる
-# （例: /dev/disk/by-partlabel/disk-main-luks）。導入手順と initrd の設定はこの名前を参照する。
+# ディスクを起動パーティション（vfat）と LUKS（btrfs サブボリューム）に分ける disko の定義。
+# pkgs/provision が nixos-anywhere 経由で使う。
+# パーティションラベルは disk-main-<名前>（例: /dev/disk/by-partlabel/disk-main-luks）。
 {
   config,
   lib,
@@ -20,7 +18,7 @@ in
     device = lib.mkOption {
       type = lib.types.str;
       default = "/dev/nvme0n1";
-      description = "初期化する導入先ディスク。導入時に既存の内容はすべて消去される。";
+      description = "導入先ディスク。導入時に全消去する。";
     };
 
     boot = {
@@ -71,8 +69,7 @@ in
           content = {
             type = "luks";
             name = "crypted";
-            # 初期化時にのみ参照する。pkgs/provision が nixos-anywhere の
-            # --disk-encryption-keys で導入先の /tmp に一時的に配置する。
+            # 初期化時のみ使う。pkgs/provision が --disk-encryption-keys で一時的に置く。
             passwordFile = "/tmp/secret.key";
             settings.allowDiscards = true;
             content = {

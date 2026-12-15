@@ -1,5 +1,4 @@
-# エージェント常駐用の小型 PC（x86_64、例: Intel N100 機）。
-# 画面・キーボードを接続せず、メイン PC から `nix run .#provision` で導入する（docs/remote-setup.md）。
+# エージェント常駐用の小型 PC（x86_64、例: N100 機）。`nix run .#provision` で導入する（docs/remote-setup.md）。
 {
   imports = [
     ./hardware-configuration.nix
@@ -14,7 +13,7 @@
 
   remoteHost = {
     bootPartition = "/dev/disk/by-partlabel/disk-main-ESP";
-    # 小型 PC で一般的な有線 NIC（Realtek、Intel）と、VM での検証に用いる NIC のドライバ。
+    # 一般的な有線 NIC（Realtek、Intel）と VM 検証用。
     initrdNetworkModules = [
       "r8169"
       "igc"
@@ -24,8 +23,7 @@
     ];
   };
 
-  # 導入時に systemd-cryptenroll で登録した TPM2 の鍵で自動解除する。
-  # 失敗した場合は initrd の SSH（remoteHost.initrdSshPort）からパスフレーズを入力する。
+  # TPM2 で自動解除する。失敗時は initrd の SSH から入力する。
   boot.initrd.luks.devices.crypted.crypttabExtraOpts = [ "tpm2-device=auto" ];
 
   system.stateVersion = "26.05";

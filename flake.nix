@@ -13,7 +13,7 @@
       # 開発用フックの入力はモジュール評価に不要なため lock から除外する。
       inputs.pre-commit.follows = "";
     };
-    # 導入時のディスク分割・暗号化・マウントを宣言的に行う（modules/disko/）。
+    # 導入時のディスク分割・暗号化（modules/disko/）。
     disko = {
       url = "github:nix-community/disko/de5708739256238fb912c62f03988815db89ec9a"; # v1.13.0
       inputs.nixpkgs.follows = "nixpkgs";
@@ -23,8 +23,7 @@
       url = "github:nvmd/nixos-raspberrypi/16e7150a4aea0578871ed6ffeb6a5c121bcee441"; # nixos-26.05
       inputs = {
         nixpkgs.follows = "nixpkgs";
-        # Argon ONE ケース用パッケージ、配布元の導入イメージ定義、非 flake 環境向けの
-        # 互換層の入力。本構成からは参照しないため lock から除外する。
+        # 本構成で使わない入力を lock から外す。
         argononed.follows = "";
         nixos-images.follows = "";
         flake-compat.follows = "";
@@ -89,17 +88,16 @@
           touch $out
         '';
 
-      # 全ホストに共通して加えるモジュール。
+      # 全ホスト共通。
       commonModules = [
         {
-          # 起動中の世代がどの nixos-config コミットから構築されたかを記録する
-          # （シェルプロンプトおよび nixos-version --configuration-revision から参照）。
+          # 起動中の世代の構築元コミット（シェルプロンプト、nixos-version --configuration-revision）。
           system.configurationRevision = self.rev or self.dirtyRev or null;
           environment.etc."nixos-config-rev".text = self.shortRev or self.dirtyShortRev or "dirty";
         }
       ];
 
-      # 利用者が直接操作するデスクトップホスト（x86_64）。
+      # デスクトップホスト（x86_64）。
       mkHost =
         host:
         nixpkgs.lib.nixosSystem {
@@ -120,8 +118,7 @@
           ];
         };
 
-      # エージェント常駐用の x86_64 ホスト。`nix run .#provision` で導入する（docs/remote-setup.md）。
-      # 画面を接続しないため、デスクトップ向けの home/user.nix は適用しない。
+      # エージェント常駐用の x86_64 ホスト（docs/remote-setup.md）。home/user.nix は適用しない。
       mkAgentHost =
         host:
         nixpkgs.lib.nixosSystem {
@@ -133,9 +130,8 @@
           ];
         };
 
-      # エージェント常駐用の Raspberry Pi 5（aarch64）。
-      # nixpkgs は本リポジトリの rev に揃える。配布元のバイナリキャッシュは信頼せず
-      # （trustCaches = false）、Raspberry Pi 向けカーネル等は手元または導入先でビルドする。
+      # エージェント常駐用の Raspberry Pi 5。nixpkgs は本リポジトリの rev に揃え、
+      # 配布元のバイナリキャッシュは使わない（カーネル等は手元か導入先でビルドする）。
       mkPiHost =
         host:
         nixos-raspberrypi.lib.nixosSystem {
@@ -153,8 +149,7 @@
         modules = commonModules ++ [ ./hosts/agentbox-x86-64-gce ];
       };
 
-      # agentbox-aarch64-rpi5 の導入手順を aarch64 の汎用 UEFI VM で検証するための構成（tests/provision）。
-      # 対象のアーキテクチャは hosts/agentbox-aarch64-vm/hardware-configuration.nix で決まる。
+      # agentbox-aarch64-rpi5 の導入手順を aarch64 の UEFI VM で検証する構成（tests/provision）。
       agentboxAarch64Vm = nixpkgs.lib.nixosSystem {
         modules = commonModules ++ [
           ./hosts/agentbox-aarch64-vm
@@ -250,7 +245,7 @@
         agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
         agentbox-aarch64-rpi5 = mkPiHost "agentbox-aarch64-rpi5";
         agentbox-x86-64-gce = agentboxX86_64Gce;
-        # 検証専用（実機には導入しない）。
+        # 検証専用。
         agentbox-aarch64-vm = agentboxAarch64Vm;
       };
 
@@ -259,7 +254,7 @@
       # vm-e2e は手元・CI から `nix build -L '.#vm-e2e'` で実行する VM E2E テスト。
       packages.${system} = {
         inherit (provisionTools) provision unlock;
-        # x86_64 機向けの導入用起動媒体（docs/remote-setup.md）。
+        # x86_64 機向けの導入用起動媒体。
         installer-iso = installerIso.config.system.build.isoImage;
         # agentbox-x86-64-gce の GCE 取り込み用イメージ（docs/remote-setup.md）。
         gce-image = agentboxX86_64Gce.config.system.build.gceImage;
@@ -277,11 +272,11 @@
         };
       };
 
-      # aarch64 向けの導入用起動媒体。いずれも aarch64 のビルド環境が必要（docs/remote-setup.md）。
+      # aarch64 向けの導入用起動媒体。aarch64 のビルド環境が必要。
       packages.aarch64-linux = {
         # Raspberry Pi 5 向け（SD カードイメージ）。
         installer-rpi5 = installerRpi5.config.system.build.sdImage;
-        # UEFI 機向け（ISO）。agentbox-aarch64-vm の検証（tests/provision）に使う。
+        # UEFI 機向け（ISO）。agentbox-aarch64-vm の検証に使う。
         installer-iso = (mkInstallerIso "aarch64-linux").config.system.build.isoImage;
       };
 
@@ -289,7 +284,7 @@
       apps.${system} = {
         vm-e14 = mkVmApp "e14";
         vm-o25l = mkVmApp "o25l";
-        # `nix run .#provision -- <host> <address>` で導入する（docs/remote-setup.md）。
+        # nix run .#provision -- <host> <address>
         provision = {
           type = "app";
           program = nixpkgs.lib.getExe provisionTools.provision;
@@ -300,7 +295,7 @@
           program = nixpkgs.lib.getExe provisionTools.unlock;
           inherit (provisionTools.unlock) meta;
         };
-        # pkgs/provision による導入を Secure Boot・TPM2 付きの VM で通しで検証する（tests/provision）。
+        # 導入の通し検証（Secure Boot・TPM2 付き VM）。
         test-provision =
           let
             test = pkgs.callPackage ./tests/provision { };

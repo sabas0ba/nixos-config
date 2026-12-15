@@ -121,6 +121,6 @@ in
     };
   };
 
-  # 鍵の一覧と管理方針は modules/common/ssh-keys.nix を参照。
+  # 鍵の一覧は modules/common/ssh-keys.nix。
   users.users.user.openssh.authorizedKeys.keys = import ../common/ssh-keys.nix;
 }

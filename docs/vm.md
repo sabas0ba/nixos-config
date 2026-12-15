@@ -9,7 +9,7 @@
 | E2E テスト | `tests/e2e.nix` | `nix build .#vm-e2e` | オンデマンド SSH・FW・mDNS・telemetry ポリシー等を自動テストで回帰確認する |
 | リモート導入の通し検証 | `pkgs/provision`・`hosts/agentbox-x86-64-pc` | `nix run .#test-provision` | 起動媒体からの導入、Secure Boot 鍵登録、TPM2 による LUKS 自動解除、`unlock` による解除を VM で確認する（[remote-setup.md](remote-setup.md#vm-での検証)） |
 | GCE 取り込み用イメージの起動検証 | `hosts/agentbox-x86-64-gce`・`modules/nixos/gce.nix` | `nix run .#test-gce-image` | イメージを 1 GiB メモリの VM で起動し、公開鍵による SSH、ルートの拡張、スワップ、`nixos-rebuild --target-host` による更新と再起動を確認する（[gce.md](gce.md#vm-での検証)） |
-| リモート導入の通し検証（aarch64） | `pkgs/provision`・`hosts/agentbox-aarch64-vm`（`agentbox-aarch64-rpi5` と共通のモジュール） | `nix run .#test-provision -- agentbox-aarch64-vm` | `agentbox-aarch64-rpi5` と共通の構成を aarch64 の VM に導入し、initrd の SSH による解除と `unlock` による解除を確認する。aarch64 のビルド環境が必要 |
+| リモート導入の通し検証（aarch64） | `pkgs/provision`・`hosts/agentbox-aarch64-vm` | `nix run .#test-provision -- agentbox-aarch64-vm` | `agentbox-aarch64-rpi5` と共通の構成を aarch64 の VM に導入し、initrd の SSH と `unlock` による解除を確認する。aarch64 のビルド環境が必要 |
 
 ## ホスト VM
 

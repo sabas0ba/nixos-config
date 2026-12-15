@@ -1,23 +1,17 @@
-# `provision` による導入を QEMU の VM で通しで行う。引数で対象のホストを選ぶ。
+# provision による導入を QEMU の VM で通しで行う。引数で対象を選ぶ。
 #
-#   agentbox-x86-64-pc（既定）
-#     x86_64。Secure Boot（Setup Mode）と TPM2 を備えた VM で、署名付き起動、
-#     TPM2 による自動解除、TPM2 を外した起動での unlock による解除を確かめる。
-#   agentbox-aarch64-vm
-#     aarch64。agentbox-aarch64-rpi5 と共通のモジュールで組んだ構成を QEMU の virt マシン
-#     （UEFI、TPM2 なし）に導入し、initrd の SSH による初回解除と、再起動後の unlock による
-#     解除を確かめる。
+#   agentbox-x86-64-pc（既定）: Secure Boot（Setup Mode）と TPM2 を持つ VM。署名付き起動、
+#     TPM2 による自動解除、TPM2 を外した起動での unlock を確かめる。
+#   agentbox-aarch64-vm: virt マシン（UEFI、TPM2 なし）。initrd の SSH による初回解除と、
+#     再起動後の unlock を確かめる。
 #
-# 1. 作業ツリーを .work/provision-test/src に複製し、複製側の modules/common/ssh-keys.nix に
-#    検証用の公開鍵を加える（元の作業ツリーは変更しない）。
-# 2. 複製から導入用起動媒体（ISO）をビルドし、NVMe ディスクを持つ VM で起動する。
-# 3. 複製の `provision` を実行する。電源断の後、ISO を外した VM を起動して初回解除
-#    （agentbox-x86-64-pc では TPM2 への鍵登録まで）を進める。
+# 1. 作業ツリーを .work/provision-test/src に複製し、複製側にだけ検証用の公開鍵を加える。
+# 2. 複製から ISO をビルドし、NVMe を持つ VM で起動する。
+# 3. provision を実行し、電源断の後は ISO を外して起動し、初回解除（x86_64 は TPM2 への鍵登録まで）を進める。
 # 4. 導入結果を確かめ、再起動して解除の経路を確かめる。
 #
-# VM のアーキテクチャが実行環境と同じで KVM が使える場合は使い、それ以外は TCG
-# （ソフトウェアエミュレーション）で動かす。aarch64 の構成のビルドには aarch64 のビルド環境
-# （実機、または binfmt によるエミュレーション）が必要（docs/remote-setup.md）。
+# VM と実行環境のアーキテクチャが同じで KVM があれば使い、なければ TCG で動かす。
+# aarch64 の構成のビルドには aarch64 のビルド環境が必要。
 
 host="${1:-agentbox-x86-64-pc}"
 case "$host" in
@@ -53,8 +47,7 @@ git -C "$src" init -q
 ssh-keygen -q -t ed25519 -N '' -C test-provision -f "$vm/id_ed25519"
 sed -i "s|^\]$|  \"$(cat "$vm/id_ed25519.pub")\"\n]|" "$src/modules/common/ssh-keys.nix"
 if [ "$host" = agentbox-x86-64-pc ]; then
-  # 失敗時の調査のため、複製側の導入先ではシリアルコンソールにも起動ログを出す
-  # （agentbox-aarch64-vm は構成自体に含む）。
+  # 調査用に、複製側の導入先ではシリアルコンソールにも起動ログを出す（aarch64-vm は構成に含む）。
   sed -i 's|^    ./hardware-configuration.nix$|&\n    { boot.kernelParams = [ "console=ttyS0,115200" "console=tty0" ]; }|' \
     "$src/hosts/agentbox-x86-64-pc/default.nix"
   grep -q console=ttyS0 "$src/hosts/agentbox-x86-64-pc/default.nix"
@@ -87,8 +80,8 @@ if [ "$(uname -m)" = "$arch" ] && [ -w /dev/kvm ]; then
   accel=kvm
 fi
 
-# $1: 起動ごとの名前（ログファイル名）。$2 が cdrom のときは導入用起動媒体を接続する。
-# 変数 vm_tpm が 0 のときは TPM2 を接続しない（agentbox-aarch64-vm は常に接続しない）。
+# $1: 起動ごとの名前（ログファイル名）。$2 が cdrom なら起動媒体を接続する。
+# vm_tpm が 0 なら TPM2 を接続しない（aarch64 では常に 0）。
 vm_tpm=1
 if [ "$arch" = aarch64 ]; then
   vm_tpm=0
@@ -98,7 +91,7 @@ start_vm() {
   local tpm_args=() machine_args=() cd_args=()
   rm -f "$vm/qemu.pid" "$vm/tpm.sock"
   if [ "$vm_tpm" -eq 1 ]; then
-    # swtpm は VM の終了とともに終了するため、起動ごとに開始する（状態は $vm/tpm に残る）。
+    # swtpm は VM とともに終了するため起動ごとに開始する（状態は $vm/tpm に残る）。
     swtpm socket --tpm2 --tpmstate dir="$vm/tpm" \
       --ctrl type=unixio,path="$vm/tpm.sock" --daemon --pid file="$vm/swtpm.pid" \
       --log file="$vm/swtpm.log" --flags startup-clear
@@ -121,8 +114,7 @@ start_vm() {
   if [ "$media" = cdrom ] && [ "$arch" = x86_64 ]; then
     cd_args=(-cdrom "$iso" -boot order=d)
   elif [ "$media" = cdrom ]; then
-    # virt マシンは IDE を持たないため SCSI の CD-ROM として接続する。導入先ディスクが空の間は
-    # ファームウェアが CD-ROM から起動する。
+    # virt マシンは IDE がないため SCSI の CD-ROM にする。ディスクが空の間は CD-ROM から起動する。
     # shellcheck disable=SC2054 # QEMU の引数はカンマ区切り
     cd_args=(-drive file="$iso",if=none,id=cd,media=cdrom,readonly=on,format=raw
       -device virtio-scsi-pci,id=scsi0 -device scsi-cd,drive=cd,bus=scsi0.0)
@@ -174,8 +166,7 @@ log "provision を実行する"
 ) &
 provision_job=$!
 
-# provision が電源を切るのを待ち、起動媒体を外して起動し直す。
-# provision が先に終了した場合は失敗とする。
+# provision による電源断を待ち、起動媒体を外して起動し直す。provision が先に終われば失敗。
 while kill -0 "$qemu_job" 2>/dev/null; do
   if ! kill -0 "$provision_job" 2>/dev/null; then
     wait "$provision_job" || true
@@ -189,7 +180,7 @@ log "起動媒体を外して VM を起動する"
 start_vm first-boot
 wait "$provision_job"
 
-# 以降の接続は、provision が導入時に記録したホスト鍵（ssh_known_hosts）で検証される。
+# 以降は provision が記録したホスト鍵（ssh_known_hosts）で検証する。
 log "導入結果を確かめる"
 if [ "$host" = agentbox-x86-64-pc ]; then
   # shellcheck disable=SC2016 # VM 側のシェルで展開する
@@ -208,8 +199,7 @@ if [ "$host" = agentbox-x86-64-pc ]; then
   wait_ssh tpm-boot
   "${ssh_test[@]}" 'journalctl -b -o cat | grep -E "TPM2|Cryptography Setup for crypted"' || true
 else
-  # agentbox-aarch64-rpi5 と共通の部分（FIRMWARE パーティションの起動パーティション、initrd の SSH の
-  # ホスト鍵の配置、LUKS + btrfs、TPM2 を使わない鍵スロット）を確かめる。
+  # agentbox-aarch64-rpi5 と共通の部分（FIRMWARE、initrd の SSH ホスト鍵、LUKS + btrfs、鍵スロット）。
   # shellcheck disable=SC2016 # VM 側のシェルで展開する
   "${ssh_test[@]}" 'set -eu
     test "$(uname -m)" = aarch64
@@ -223,9 +213,8 @@ else
 fi
 poweroff_vm
 
-# Raspberry Pi 5 と同じ、起動のたびに initrd の SSH で解除する経路を確かめる。
-# unlock は端末からの入力を前提とするため、script で疑似端末を与えてパスフレーズを送る。
-# パスフレーズは initrd が入力待ちになってから送る。
+# Raspberry Pi 5 と同じ initrd の SSH による解除経路を確かめる。
+# unlock は端末入力を前提とするため、script で疑似端末を与え、initrd の入力待ちの後に送る。
 log "TPM2 なしで起動し、unlock で解除できることを確かめる"
 vm_tpm=0
 start_vm unlock
