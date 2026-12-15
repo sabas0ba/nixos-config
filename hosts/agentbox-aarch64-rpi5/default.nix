@@ -1,8 +1,5 @@
-# エージェント常駐用の Raspberry Pi 5（NVMe 起動）。
-# 画面・キーボードを接続せず、メイン PC から `nix run .#provision` で導入する（docs/remote-setup.md）。
-#
-# TPM と UEFI Secure Boot を持たないため、LUKS は起動のたびに initrd の SSH から
-# パスフレーズを入力して解除する（`nix run .#unlock`）。
+# エージェント常駐用の Raspberry Pi 5（NVMe 起動）。`nix run .#provision` で導入する（docs/remote-setup.md）。
+# TPM と Secure Boot がないため、LUKS は起動のたびに `nix run .#unlock` で解除する。
 {
   lib,
   nixos-raspberrypi,
@@ -22,13 +19,13 @@
   networking.hostName = "agentbox-aarch64-rpi5";
 
   boot.loader = {
-    # base.nix の UEFI 向け設定を、Raspberry Pi のファームウェアが直接カーネルを読む方式に置き換える。
+    # ファームウェアがカーネルを直接読む方式に切り替える。
     systemd-boot.enable = lib.mkForce false;
     efi.canTouchEfiVariables = lib.mkForce false;
     raspberry-pi.bootloader = "kernel";
   };
 
-  # Raspberry Pi 5 の内蔵有線 NIC（RP1 経由の Cadence GEM）のドライバ。
+  # 内蔵有線 NIC（RP1 の Cadence GEM）。
   remoteHost.initrdNetworkModules = [ "macb" ];
 
   system.stateVersion = "26.05";

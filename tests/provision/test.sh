@@ -98,7 +98,7 @@ start_vm() {
   local tpm_args=() machine_args=() cd_args=()
   rm -f "$vm/qemu.pid" "$vm/tpm.sock"
   if [ "$vm_tpm" -eq 1 ]; then
-    # swtpm は VM の終了とともに終了するため、起動ごとに開始する（状態は $vm/tpm に残る）。
+    # swtpm は VM とともに終了するため起動ごとに開始する（状態は $vm/tpm に残る）。
     swtpm socket --tpm2 --tpmstate dir="$vm/tpm" \
       --ctrl type=unixio,path="$vm/tpm.sock" --daemon --pid file="$vm/swtpm.pid" \
       --log file="$vm/swtpm.log" --flags startup-clear
@@ -174,8 +174,7 @@ log "provision を実行する"
 ) &
 provision_job=$!
 
-# provision が電源を切るのを待ち、起動媒体を外して起動し直す。
-# provision が先に終了した場合は失敗とする。
+# provision による電源断を待ち、起動媒体を外して起動し直す。provision が先に終われば失敗。
 while kill -0 "$qemu_job" 2>/dev/null; do
   if ! kill -0 "$provision_job" 2>/dev/null; then
     wait "$provision_job" || true
@@ -189,7 +188,7 @@ log "起動媒体を外して VM を起動する"
 start_vm first-boot
 wait "$provision_job"
 
-# 以降の接続は、provision が導入時に記録したホスト鍵（ssh_known_hosts）で検証される。
+# 以降は provision が記録したホスト鍵（ssh_known_hosts）で検証する。
 log "導入結果を確かめる"
 if [ "$host" = agentbox-x86-64-pc ]; then
   # shellcheck disable=SC2016 # VM 側のシェルで展開する

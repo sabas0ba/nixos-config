@@ -1,18 +1,13 @@
 # 導入用起動媒体（x86_64 の ISO、Raspberry Pi 5 の SD カードイメージ）の共通設定。
-#
-# 導入先の機器でこの媒体を起動すると、sshd が公開鍵認証のみで待ち受ける。
-# 以降の作業（ディスクの初期化、NixOS の導入、鍵の登録）はすべて
-# メイン PC から `nix run .#provision` で行う（docs/remote-setup.md）。
-#
-# installation-device.nix が既定で有効にする root のパスワードなしコンソールログインは
-# 機器の前にいる場合の作業経路として残し、ネットワーク越しのログインは公開鍵に限る。
+# sshd は公開鍵認証のみ。導入はメイン PC から `nix run .#provision` で行う（docs/remote-setup.md）。
+# root のパスワードなしログイン（installation-device.nix の既定）はコンソールでのみ使える。
 {
   lib,
   pkgs,
   ...
 }:
 {
-  # installation-device.nix は sshd の自動起動を無効化（優先度 50）しているため、より強い優先度で有効にする。
+  # installation-device.nix の自動起動無効化（優先度 50）より優先する。
   systemd.services.sshd.wantedBy = lib.mkOverride 40 [ "multi-user.target" ];
 
   services.openssh.settings = {
@@ -23,7 +18,7 @@
 
   users.users.root.openssh.authorizedKeys.keys = import ../common/ssh-keys.nix;
 
-  # 導入先で <host>.local として見つけられるよう mDNS で名前を公開する。
+  # mDNS で nixos-installer.local として公開する。
   networking.hostName = "nixos-installer";
   services.avahi = {
     enable = true;
@@ -35,17 +30,16 @@
     };
   };
 
-  # 導入先は btrfs（modules/disko/luks-btrfs.nix）であり ZFS は使用しないため、起動媒体から外す。
+  # 導入先は btrfs のため ZFS を外す。
   boot.supportedFilesystems.zfs = lib.mkForce false;
 
-  # 起動媒体は永続的な状態を持たないが、未設定時の警告を避けるため現行版を明示する。
+  # 未設定時の警告を避ける。
   system.stateVersion = lib.mkDefault "26.05";
 
-  # Secure Boot 鍵の登録（pkgs/provision）に使用する。
+  # Secure Boot 鍵の登録（pkgs/provision）に使う。
   environment.systemPackages = lib.optional pkgs.stdenv.hostPlatform.isx86_64 pkgs.sbctl;
 
-  # x86_64 では画面に加えてシリアルポートにも起動ログを出す。画面のない機器や VM での
-  # 調査に使う。最後に指定した tty0 が主コンソールになる。
+  # 画面のない機器や VM の調査用にシリアルポートにも出す。最後の tty0 が主コンソール。
   boot.kernelParams = lib.mkIf pkgs.stdenv.hostPlatform.isx86_64 [
     "console=ttyS0,115200"
     "console=tty0"
