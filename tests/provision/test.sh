@@ -214,7 +214,8 @@ fi
 poweroff_vm
 
 # Raspberry Pi 5 と同じ initrd の SSH による解除経路を確かめる。
-# unlock は端末入力を前提とするため、script で疑似端末を与え、initrd の入力待ちの後に送る。
+# unlock は端末入力を前提とするため、script で疑似端末を与える。入力は FIFO で渡し、
+# 端末の出力（unlock-tty.log）にパスフレーズの入力欄が出てから送る。
 log "TPM2 なしで起動し、unlock で解除できることを確かめる"
 vm_tpm=0
 start_vm unlock
@@ -229,13 +230,26 @@ until "${initrd_test[@]}" 'ls /run/systemd/ask-password/ask.*' >/dev/null 2>&1; 
   fi
   sleep 10
 done
+mkfifo "$vm/unlock.in"
 (
   cd "$src" || exit 1
-  { sleep 30; printf '%s\n' test-luks-passphrase; sleep 30; } |
-    script -qec "nix run .#unlock -- -i '$vm/id_ed25519' --initrd-port '$initrd_port' '$host' 127.0.0.1" /dev/null
+  script -qfec "nix run .#unlock -- -i '$vm/id_ed25519' --initrd-port '$initrd_port' '$host' 127.0.0.1" \
+    "$vm/unlock-tty.log" <"$vm/unlock.in"
 ) &
 unlock_job=$!
+# 書き込み側を開いたままにし、script が入力の終端で終わらないようにする。
+exec 3>"$vm/unlock.in"
+start=$(date +%s)
+until grep -qi passphrase "$vm/unlock-tty.log" 2>/dev/null; do
+  if [ $(($(date +%s) - start)) -ge 600 ]; then
+    log "unlock がパスフレーズの入力欄を出さなかった（$vm/unlock-tty.log）"
+    exit 1
+  fi
+  sleep 2
+done
+printf '%s\n' test-luks-passphrase >&3
 wait_ssh unlock
+exec 3>&-
 kill "$unlock_job" 2>/dev/null || true
 "${ssh_test[@]}" 'journalctl -b -o cat | grep -E "TPM2|Cryptography Setup for crypted"' || true
 poweroff_vm
