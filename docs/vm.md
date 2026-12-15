@@ -24,7 +24,7 @@ nix run .#vm-o25l
 | 状態の保存先 | 以下の優先順で `.qcow2` に永続化（初期化はファイル削除）:<br>1. 環境変数 `NIX_DISK_IMAGE`<br>2. リポジトリ内実行時は `<repo>/.work/vm/<host>.qcow2`<br>3. それ以外は `${XDG_STATE_HOME:-~/.local/state}/nixos-config/vm/<host>.qcow2` |
 | ビルド・実行 | `/nix/store` はホストと共有。KVM 非対応環境では TCG で起動（GNOME 表示まで数分）。引数は QEMU へそのまま渡り、`QEMU_OPTS` で追加可能 |
 | ログイン・権限 | 主ユーザ `user` で GNOME とシリアルコンソールに自動ログイン。VM に限り `wheel` の `sudo` はパスワード不要 |
-| SSH 転送 | ゲストの TCP 22 をホストの `127.0.0.1:2222` へ転送。VM 内で `sudo systemctl start sshd` 実行後、`ssh -p 2222 user@127.0.0.1` で接続（`modules/nixos/ssh.nix` の公開鍵） |
+| SSH 転送 | ゲストの TCP 22 をホストの `127.0.0.1:2222` へ転送。VM 内で `sudo systemctl start sshd` 実行後、`ssh -p 2222 user@127.0.0.1` で接続（`modules/common/ssh-keys.nix` の公開鍵） |
 
 ### VM で再現しないもの
 
