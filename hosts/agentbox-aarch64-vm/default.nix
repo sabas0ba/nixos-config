@@ -13,6 +13,10 @@
 
   networking.hostName = "agentbox-aarch64-vm";
 
+  # 検証用 VM の NVMe（tests/provision の serial=agentbox0）に限る。実機を誤って指定しても、
+  # provision のディスク確認で止まる。
+  agentDisk.device = "/dev/disk/by-id/nvme-QEMU_NVMe_Ctrl_agentbox0_1";
+
   boot = {
     loader.efi.efiSysMountPoint = "/boot/firmware";
     # シリアルポート（PL011）にも起動ログを出す。最後の tty0 が主コンソール。
