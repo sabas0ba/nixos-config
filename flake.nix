@@ -59,6 +59,7 @@
 
       telemetry = import ./modules/common/telemetry.nix;
       provisionTools = pkgs.callPackage ./pkgs/provision { };
+      provisionTest = pkgs.callPackage ./tests/provision { };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
       claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
@@ -269,15 +270,11 @@
           inherit (provisionTools.unlock) meta;
         };
         # 導入の通し検証（Secure Boot・TPM2 付き VM）。
-        test-provision =
-          let
-            test = pkgs.callPackage ./tests/provision { };
-          in
-          {
-            type = "app";
-            program = nixpkgs.lib.getExe test;
-            inherit (test) meta;
-          };
+        test-provision = {
+          type = "app";
+          program = nixpkgs.lib.getExe provisionTest;
+          inherit (provisionTest) meta;
+        };
       };
 
       formatter.${system} = pkgs.writeShellApplication {
@@ -329,6 +326,18 @@
         eval-minimal = pkgs.runCommand "check-eval-minimal" { } ''
           printf '%s\n' ${nixpkgs.lib.escapeShellArg (builtins.unsafeDiscardStringContext minimalHost.config.system.build.toplevel.drvPath)} > "$out"
         '';
+
+        # 導入用スクリプトのビルド（bash -n と shellcheck）。
+        inherit (provisionTools) provision unlock;
+        test-provision = provisionTest;
+
+        # packages.aarch64-linux は実行システム以外のため flake check の対象外となる。
+        # 各属性の drvPath を評価し、評価エラーと assertions を検出する（ビルドはしない）。
+        eval-aarch64-packages = pkgs.writeText "check-eval-aarch64-packages" (
+          nixpkgs.lib.concatMapStrings (p: builtins.unsafeDiscardStringContext p.drvPath + "\n") (
+            builtins.attrValues self.packages.aarch64-linux
+          )
+        );
 
         # telemetry.excludeVariables で指定した変数だけが pam_env から外れることを評価レベルで検証する。
         eval-telemetry-exclude =
