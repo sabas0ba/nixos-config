@@ -147,6 +147,12 @@
           ];
         };
 
+      # エージェント常駐用の GCE インスタンス。イメージ（system.build.gceImage）で導入する。
+      agentboxX86_64Gce = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = commonModules ++ [ ./hosts/agentbox-x86-64-gce ];
+      };
+
       # agentbox-aarch64-rpi5 の導入手順を aarch64 の汎用 UEFI VM で検証するための構成（tests/provision）。
       # 対象のアーキテクチャは hosts/agentbox-aarch64-vm/hardware-configuration.nix で決まる。
       agentboxAarch64Vm = nixpkgs.lib.nixosSystem {
@@ -243,6 +249,7 @@
         o25l = mkHost "o25l";
         agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
         agentbox-aarch64-rpi5 = mkPiHost "agentbox-aarch64-rpi5";
+        agentbox-x86-64-gce = agentboxX86_64Gce;
         # 検証専用（実機には導入しない）。
         agentbox-aarch64-vm = agentboxAarch64Vm;
       };
@@ -254,6 +261,8 @@
         inherit (provisionTools) provision unlock;
         # x86_64 機向けの導入用起動媒体（docs/remote-setup.md）。
         installer-iso = installerIso.config.system.build.isoImage;
+        # agentbox-x86-64-gce の GCE 取り込み用イメージ（docs/remote-setup.md）。
+        gce-image = agentboxX86_64Gce.config.system.build.gceImage;
         antigravity-cli = antigravityCli;
         claude-code = claudeCode;
         inherit (unfreePkgs) codex google-chrome vim;

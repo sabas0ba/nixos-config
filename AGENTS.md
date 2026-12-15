@@ -25,6 +25,7 @@ modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
 modules/nixos/firmware-boot-partition.nix 起動パーティションを Raspberry Pi の FIRMWARE（/boot/firmware）とする設定
 modules/nixos/installer.nix      導入用起動媒体（ISO・Raspberry Pi 5 の SD カードイメージ）の共通設定
+modules/nixos/gce.nix            Google Compute Engine の VM 向け設定と取り込み用イメージ（system.build.gceImage）
 modules/nixos/gaming.nix         Steam・Proton-RTSP・gamescope・WiVRn（専用ユーザで隔離、必要なホストのみ imports）
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）
@@ -55,6 +56,7 @@ tests/provision/                 nix run .#test-provision（リモート導入�
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 docs/remote-setup.md             画面を接続しない機器（agentbox-x86-64-pc・agentbox-aarch64-rpi5）へのリモート導入手順
+docs/gce.md                      Google Compute Engine の VM（agentbox-x86-64-gce）へのイメージによる導入と更新
 docs/gaming.md                   ゲーム環境（専用ユーザ・Steam・VRChat・WiVRn）の隔離方針と運用手順
 docs/vm.md                       VM・コンテナによる手元検証の手順と再現範囲
 container/                       home/user.nix を検証する OCI イメージ（home-manager standalone）

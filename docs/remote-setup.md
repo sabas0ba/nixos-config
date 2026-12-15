@@ -16,7 +16,8 @@
 
 ホスト名は `agentbox-<アーキテクチャ>-<機種>` とする。アーキテクチャは nixpkgs の system 名に合わせ、
 ホスト名に使えない下線は `-` に置き換える（`x86-64`、`aarch64`）。機種は汎用の UEFI 機を `pc`、
-Raspberry Pi 5 を `rpi5` とする。
+Raspberry Pi 5 を `rpi5`、Google Compute Engine の VM を `gce` とする。
+GCE の VM（`agentbox-x86-64-gce`）は本書の手順ではなく、イメージで導入する（[gce.md](gce.md)）。
 
 | ホスト | 機種 | 起動方式 | LUKS の解除 |
 |---|---|---|---|
