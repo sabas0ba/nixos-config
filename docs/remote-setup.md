@@ -27,6 +27,7 @@ LAN 越しに NixOS を導入する。x86_64 の小型 PC と Raspberry Pi 5 は
 |---|---|
 | `modules/disko/luks-btrfs.nix` | 起動パーティション（vfat）と LUKS（btrfs: `/`・`/home`・`/nix`）のディスク構成 |
 | `modules/nixos/remote-host.nix` | 起動時から sshd を待ち受け、initrd で SSH（既定ポート 2222）を起動する |
+| `modules/nixos/firmware-boot-partition.nix` | 起動パーティションを FIRMWARE（`/boot/firmware`）にする。`agentbox-aarch64-rpi5` と検証用の `agentbox-aarch64-vm` が使う |
 | `modules/nixos/installer.nix` | 導入用起動媒体（ISO / SD カードイメージ）。sshd は公開鍵認証のみ |
 | `modules/common/ssh-keys.nix` | 管理用ユーザ・起動媒体の root・initrd の root に登録する公開鍵 |
 | `pkgs/provision/` | `nix run .#provision`（導入）と `nix run .#unlock`（起動時の LUKS 解除） |
@@ -170,8 +171,32 @@ nix run .#test-provision
 
 KVM がない環境では TCG で 1 時間程度かかる。ログは `.work/provision-test/vm/` に残る。
 
-`agentbox-aarch64-rpi5` の実機起動は VM で再現できない。検証は `nix flake check --all-systems` による評価と、
-上記の unlock 経路までとする。
+`agentbox-aarch64-rpi5` の導入は、Raspberry Pi 5 固有の部分を除いて aarch64 の VM で確かめる。
+
+```bash
+nix run .#test-provision -- agentbox-aarch64-vm
+```
+
+`hosts/agentbox-aarch64-vm` は検証専用の構成。`agentbox-aarch64-rpi5` と同じモジュールを使い、
+カーネルと起動方式だけを QEMU の `virt` マシン（UEFI、TPM2 なし）向けにする。systemd-boot は
+`/boot/firmware` に置く。aarch64 の ISO（`packages.aarch64-linux.installer-iso`）で起動した VM に
+`provision` で導入し、次を確かめる。
+
+1. initrd の SSH による初回解除。
+2. aarch64 で起動、`/boot/firmware` が vfat、initrd の SSH ホスト鍵の配置、ルートが LUKS 上、
+   鍵スロットはパスフレーズのみ。
+3. 起動済みの状態での `provision --resume` の再実行（解除を省いて完了する）。
+4. 再起動後の `nix run .#unlock` による解除。
+
+aarch64 のビルド環境が必要（x86_64 の NixOS では `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`）。
+カーネルは公式のバイナリキャッシュから取得し、構成固有の生成物だけをエミュレーションでビルドする。
+VM は TCG で動くため、`agentbox-x86-64-pc` より時間がかかる。
+
+次の Raspberry Pi 5 固有の部分は実機でのみ確かめられる。
+
+- EEPROM のブートローダが FIRMWARE の `config.txt` を読み、カーネルを起動する経路
+- Raspberry Pi 向けカーネル（`linux_rpi-bcm2712`）と NVMe からの起動
+- 内蔵有線 NIC（`macb`）による initrd のネットワーク
 
 ## 新しいホストの追加
 

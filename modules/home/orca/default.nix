@@ -79,6 +79,13 @@ let
     disabledTuiAgents = lib.subtractLists enabledTuiAgents tuiAgents;
 
     # 既定の full-access（承認なし実行）を使わず、各エージェント自身の設定に従わせる。
+    # agentYoloDefaultsMigrated が未設定だと初回移行時に全エージェントへ YOLO 引数・
+    # 環境変数が自動注入され、agentPermissionDefault = "own" のまま引数欄へ残るため、
+    # 移行済みとして空の初期値を明示する。
+    agentYoloDefaultsMigrated = true;
+    agentDefaultArgs = { };
+    agentDefaultEnv = { };
+    agentLaunchChoices = { };
     agentPermissionDefault = "own";
     agentPermissionOverrides = { };
     nativeChatPermissionMode = "ask";

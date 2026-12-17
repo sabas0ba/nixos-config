@@ -9,7 +9,11 @@ Steam は Flatpak 版（`com.valvesoftware.Steam`）へ一本化し、主ユー�
 | 対象 | 扱い |
 |---|---|
 | 主ユーザのホーム・XDG 各ディレクトリ | `!home` および `!xdg-*` によりマウント名前空間から遮断 |
+| Discord 連携ソケット | `!xdg-run/app/com.discordapp.Discord` により遮断 |
 | OS keyring（Secret Service） | `org.freedesktop.secrets=none` により D-Bus 経由のアクセスを遮断 |
+| リムーバブルメディア（UDisks2） | `org.freedesktop.UDisks2=none` により System Bus 経由のアクセスを遮断 |
+| `ssh-agent`・`pcscd`・`cups`・`gpg-agent` | `sockets=!ssh-auth;!pcsc;!cups;!gpg-agent;` により明示的に遮断 |
+| デバイス（`/dev/video*`・`/dev/hidraw*` 等） | `devices=!all;dri;input;` により GPU と evdev 入力のみ許可（Web カメラ・YubiKey FIDO2 等の `hidraw` デバイスを遮断） |
 | Steam 本体・ランタイム | `~/.var/app/com.valvesoftware.Steam` に閉じる |
 | ゲームライブラリ | `gaming.libraryDir`（`o25l` は `/scratch/steam`）のみ `rw` で許可 |
 | WiVRn 連携 | `xdg-run/wivrn`・`xdg-config/openxr:ro`・`xdg-config/openvr:ro` を許可 |
@@ -17,13 +21,13 @@ Steam は Flatpak 版（`com.valvesoftware.Steam`）へ一本化し、主ユー�
 | WiVRn サーバ | `gaming.user` セッションでのみ起動（`ConditionUser`） |
 | ネットワーク・`/tmp`・PipeWire・Wayland / XWayland | ホスト（主ユーザセッション）と共有 |
 
-カーネル・ネットワーク・XWayland は共有するため VM と同等の隔離ではない。より強い隔離が必要な場合は GPU パススルー VM や物理分離を検討する。Steam 内のブラウザでは個人・業務アカウントにログインしない運用とし、Steam Guard（2FA）を有効化する。
+カーネル・ネットワーク・XWayland は共有するため VM と同等の隔離ではない。Steam クライアント本体が XWayland 依存のため `sockets=!x11` は適用していないが、普段使うアプリはネイティブ Wayland とし、必要に応じてゲームを `gamescope` 内で起動する。`devices=!all;dri;input;` により `hidraw` を使うコントローラ機能（DualSense / Switch Pro のジャイロ等）は制限されるため、必要な場合は override を見直す。より強い隔離が必要な場合は GPU パススルー VM や物理分離を検討する。Steam 内のブラウザでは個人・業務アカウントにログインしない運用とし、Steam Guard（2FA）を有効化する。
 
 ## 構成要素・オプション
 
 | 要素 | 内容 |
 |---|---|
-| `services.flatpak` | Flatpak 実行基盤（`com.valvesoftware.Steam` は Flathub から `--user` で導入） |
+| `services.flatpak` | Flatpak 実行基盤（`gaming-flatpak-apps.service` が Flathub から `--user` で未導入アプリを自動導入） |
 | `hardware.steam-hardware` | コントローラ・VR デバイス向け udev ルール |
 | Flatpak override | `~/.local/share/flatpak/overrides/com.valvesoftware.Steam` を Home Manager で宣言的配置 |
 | `pkgs/proton-rtsp.nix` | VRChat 動画プレーヤ（AVPro）向け Media Foundation 修正版 Proton（`compatibilitytools.d` へ symlink 配置） |
@@ -35,6 +39,7 @@ Steam は Flatpak 版（`com.valvesoftware.Steam`）へ一本化し、主ユー�
 | オプション | 既定値 | 説明 |
 |---|---|---|
 | `gaming.user` | `"user"` | Steam（Flatpak）・WiVRn を利用するユーザ名 |
+| `gaming.flatpakApps` | `[ "com.valvesoftware.Steam" ]` | Flathub から `--user` で自動導入する Flatpak アプリ ID 一覧（未導入分のみ導入、自動更新は行わない） |
 | `gaming.libraryDir` | `null` | ライブラリ配置先（マウント後に `0700` で作成） |
 | `gaming.wivrnNvenc` | `false` | WiVRn を CUDA（NVENC）対応でビルド（既定の Vulkan Video で不足する場合のみ。CUDA は unfree のためソースビルド） |
 
@@ -46,16 +51,24 @@ Steam は Flatpak 版（`com.valvesoftware.Steam`）へ一本化し、主ユー�
    sudo nixos-rebuild boot --flake .#o25l
    ```
 
-2. Flathub リモートをユーザ単位で登録し、Flatpak 版 Steam を導入する。
+2. 再起動後、`gaming-flatpak-apps.service` により Flathub リモートの登録と `gaming.flatpakApps`（既定: `com.valvesoftware.Steam`）の導入が非同期で実行される。進行状況と導入結果を確認する（オフライン起動等で失敗した場合は再実行する）。
 
    ```bash
-   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-   flatpak install --user flathub com.valvesoftware.Steam
+   systemctl status gaming-flatpak-apps.service
+   journalctl -u gaming-flatpak-apps.service -f
+   flatpak list --user
    ```
 
-3. 権限 override とライブラリディレクトリを確認する。
+   失敗時に再実行する場合:
 
    ```bash
+   sudo systemctl start gaming-flatpak-apps.service
+   ```
+
+3. 権限 override（既定マニフェストとの差分含む）とライブラリディレクトリを確認する。
+
+   ```bash
+   flatpak info --show-permissions com.valvesoftware.Steam
    flatpak override --user --show com.valvesoftware.Steam
    ls -ld /scratch /scratch/steam
    systemctl status gaming-library.service

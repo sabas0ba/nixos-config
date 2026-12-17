@@ -144,14 +144,25 @@
           ];
         };
 
-      # 導入用起動媒体（modules/nixos/installer.nix）。
-      installerIso = nixpkgs.lib.nixosSystem {
-        inherit system;
-        modules = [
-          "${nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
-          ./modules/nixos/installer.nix
+      # agentbox-aarch64-rpi5 の導入手順を aarch64 の UEFI VM で検証する構成（tests/provision）。
+      agentboxAarch64Vm = nixpkgs.lib.nixosSystem {
+        modules = commonModules ++ [
+          ./hosts/agentbox-aarch64-vm
+          disko.nixosModules.disko
         ];
       };
+
+      # 導入用起動媒体（modules/nixos/installer.nix）。
+      mkInstallerIso =
+        hostSystem:
+        nixpkgs.lib.nixosSystem {
+          modules = [
+            "${nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
+            ./modules/nixos/installer.nix
+            { nixpkgs.hostPlatform = hostSystem; }
+          ];
+        };
+      installerIso = mkInstallerIso system;
       installerRpi5 = nixos-raspberrypi.lib.nixosInstaller {
         inherit nixpkgs;
         trustCaches = false;
@@ -228,6 +239,8 @@
         o25l = mkHost "o25l";
         agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
         agentbox-aarch64-rpi5 = mkPiHost "agentbox-aarch64-rpi5";
+        # 検証専用。
+        agentbox-aarch64-vm = agentboxAarch64Vm;
       };
 
       # ホスト構成の適用前（新規マシン導入時など）に `nix run .#<name>` で
@@ -251,8 +264,13 @@
         };
       };
 
-      # Raspberry Pi 5 向けの導入用起動媒体。aarch64 のビルド環境が必要。
-      packages.aarch64-linux.installer-rpi5 = installerRpi5.config.system.build.sdImage;
+      # aarch64 向けの導入用起動媒体。aarch64 のビルド環境が必要。
+      packages.aarch64-linux = {
+        # Raspberry Pi 5 向け（SD カードイメージ）。
+        installer-rpi5 = installerRpi5.config.system.build.sdImage;
+        # UEFI 機向け（ISO）。agentbox-aarch64-vm の検証に使う。
+        installer-iso = (mkInstallerIso "aarch64-linux").config.system.build.isoImage;
+      };
 
       # `nix run .#vm-<host>` で実ホスト構成を VM として起動する（docs/vm.md）。
       apps.${system} = {
