@@ -7,6 +7,7 @@
 | ホスト VM | `nixosConfigurations.<host>` 全体 | `nix run .#vm-<host>` | GNOME・systemd ユニット・Home Manager を含むホスト構成を起動して確認する |
 | ユーザ環境コンテナ | `home/user.nix`（CLI 部分） | `nix build .#container-home` | シェル・git・agent 設定などユーザ環境の差分を短時間で確認する |
 | E2E テスト | `tests/e2e.nix` | `nix build .#vm-e2e` | オンデマンド SSH・FW・mDNS・telemetry ポリシー等を自動テストで回帰確認する |
+| リモート導入の通し検証 | `pkgs/provision`・`hosts/agentbox-x86-64-pc` | `nix run .#test-provision` | 起動媒体からの導入、Secure Boot 鍵登録、TPM2 による LUKS 自動解除、`unlock` による解除を VM で確認する（[remote-setup.md](remote-setup.md#vm-での検証)） |
 
 ## ホスト VM
 
