@@ -11,6 +11,7 @@
     nixos-raspberrypi.nixosModules.raspberry-pi-5.base
     ../../modules/disko/luks-btrfs.nix
     ../../modules/nixos/base.nix
+    ../../modules/nixos/firmware-boot-partition.nix
     ../../modules/nixos/remote-host.nix
     ../../modules/nixos/ssh.nix
   ];
@@ -24,17 +25,8 @@
     raspberry-pi.bootloader = "kernel";
   };
 
-  agentDisk.boot = {
-    name = "FIRMWARE";
-    # 世代ごとのカーネルと initrd の置き場所。
-    mountpoint = "/boot/firmware";
-  };
-
-  remoteHost = {
-    bootPartition = "/dev/disk/by-partlabel/disk-main-FIRMWARE";
-    # 内蔵有線 NIC（RP1 の Cadence GEM）。
-    initrdNetworkModules = [ "macb" ];
-  };
+  # 内蔵有線 NIC（RP1 の Cadence GEM）。
+  remoteHost.initrdNetworkModules = [ "macb" ];
 
   system.stateVersion = "26.05";
 }
