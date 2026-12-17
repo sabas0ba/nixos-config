@@ -4,7 +4,8 @@
 #   Home Manager で権限 override を宣言的に固定する。
 #   - 個人データの保護: Flatpak のマウント名前空間により主ユーザのホーム全体への
 #     アクセスを遮断し（!home および XDG 各ディレクトリ無効化）、OS keyring
-#     （org.freedesktop.secrets）も非公開とする。
+#     （org.freedesktop.secrets）・UDisks2・不要ソケット（ssh-auth / pcsc / cups /
+#     gpg-agent）・不要デバイス（!all;dri;input;）も非公開とする。
 #   - 環境汚染の防止: Steam 本体の自己更新・ランタイムは
 #     ~/.var/app/com.valvesoftware.Steam に、ゲーム本体・Proton prefix・セーブデータは
 #     ライブラリディレクトリに閉じる。
@@ -35,6 +36,7 @@ let
     "!xdg-public-share"
     "!xdg-templates"
     "!xdg-videos"
+    "!xdg-run/app/com.discordapp.Discord"
     "xdg-run/wivrn"
     "xdg-config/openxr:ro"
     "xdg-config/openvr:ro"
@@ -45,10 +47,43 @@ let
   steamOverrideText = ''
     [Context]
     filesystems=${lib.concatStringsSep ";" steamOverrideFilesystems};
+    sockets=!ssh-auth;!pcsc;!cups;!gpg-agent;
+    devices=!all;dri;input;
 
     [Session Bus Policy]
     org.freedesktop.secrets=none
+
+    [System Bus Policy]
+    org.freedesktop.UDisks2=none
   '';
+
+  flatpakInstallScript = pkgs.writeShellApplication {
+    name = "gaming-flatpak-apps";
+    runtimeInputs = [ pkgs.flatpak ];
+    text = ''
+      apps=(
+        ${lib.concatMapStringsSep "\n  " lib.escapeShellArg cfg.flatpakApps}
+      )
+
+      missing=()
+      for app in "''${apps[@]}"; do
+        if ! flatpak info --user "$app" >/dev/null 2>&1; then
+          missing+=("$app")
+        fi
+      done
+
+      if [ "''${#missing[@]}" -eq 0 ]; then
+        exit 0
+      fi
+
+      flatpak remote-add --user --if-not-exists flathub \
+        https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      for app in "''${missing[@]}"; do
+        flatpak install --user --noninteractive flathub "$app"
+      done
+    '';
+  };
 in
 {
   options.gaming = {
@@ -56,6 +91,15 @@ in
       type = lib.types.str;
       default = "user";
       description = "Steam（Flatpak）・WiVRn を利用するユーザ名。";
+    };
+
+    flatpakApps = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "com.valvesoftware.Steam" ];
+      description = ''
+        Flathub から対象ユーザ（--user）へ宣言的に導入する Flatpak アプリ ID 一覧。
+        未導入のアプリのみ導入し、既存アプリの自動更新は行わない。
+      '';
     };
 
     libraryDir = lib.mkOption {
@@ -96,21 +140,40 @@ in
       autoStart = true;
     };
 
-    # 上流モジュールは全ての一般ユーザのセッションで WiVRn を起動するため、
-    # 対象ユーザのセッションに限定する。
-    systemd.user.services.wivrn.unitConfig.ConditionUser = lib.mkForce cfg.user;
+    systemd = {
+      # 上流モジュールは全ての一般ユーザのセッションで WiVRn を起動するため、
+      # 対象ユーザのセッションに限定する。
+      user.services.wivrn.unitConfig.ConditionUser = lib.mkForce cfg.user;
 
-    # ライブラリの配置先が nofail の暗号化ディスク上にある場合、tmpfiles では
-    # マウント前のルート FS 側へディレクトリを作り得る。RequiresMountsFor で
-    # マウント完了を待ち、マウントに失敗した場合は作成しない。
-    systemd.services.gaming-library = lib.mkIf (cfg.libraryDir != null) {
-      description = "Create Steam library directory for ${cfg.user}";
-      wantedBy = [ "multi-user.target" ];
-      unitConfig.RequiresMountsFor = cfg.libraryDir;
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${pkgs.coreutils}/bin/install -d -m 0700 -o ${cfg.user} -g users ${cfg.libraryDir}";
+      services = {
+        # Flathub リモートの登録と指定 Flatpak アプリの未導入分を非同期で導入する。
+        # 既導入時はネットワーク通信を行わず終了する。
+        gaming-flatpak-apps = lib.mkIf (cfg.flatpakApps != [ ]) {
+          description = "Install declarative Flatpak apps for ${cfg.user}";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            Type = "simple";
+            User = cfg.user;
+            Group = "users";
+            ExecStart = lib.getExe flatpakInstallScript;
+          };
+        };
+
+        # ライブラリの配置先が nofail の暗号化ディスク上にある場合、tmpfiles では
+        # マウント前のルート FS 側へディレクトリを作り得る。RequiresMountsFor で
+        # マウント完了を待ち、マウントに失敗した場合は作成しない。
+        gaming-library = lib.mkIf (cfg.libraryDir != null) {
+          description = "Create Steam library directory for ${cfg.user}";
+          wantedBy = [ "multi-user.target" ];
+          unitConfig.RequiresMountsFor = cfg.libraryDir;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${pkgs.coreutils}/bin/install -d -m 0700 -o ${cfg.user} -g users ${cfg.libraryDir}";
+          };
+        };
       };
     };
 
