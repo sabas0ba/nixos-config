@@ -3,6 +3,7 @@
 実機向けの導入・運用・復旧手順をまとめる。
 
 - [新規ホストの初期導入](#新規ホストの初期導入clone初回適用)
+- [GPD MicroPC 2（gmp2）の初期導入とファームウェア設定](#gpd-micropc-2gmp2の初期導入とファームウェア設定)
 - [データ用ディスクの初期化（o25l）](#データ用ディスクの初期化o25l)
 - [Secure Boot と TPM2 自動解除](#secure-boot-と-tpm2-自動解除)
 - [ホスト間リモート接続（オンデマンド SSH・ファイル転送・RDP）](#ホスト間リモート接続オンデマンド-sshファイル転送rdp)
@@ -47,6 +48,31 @@ sudo nixos-rebuild boot --flake .#<host>
 ```
 
 再起動後、`git`・Flakes・Home Manager・coding agent 共通規約・グローバル `gitleaks` pre-commit hook が有効になる。
+
+## GPD MicroPC 2（gmp2）の初期導入とファームウェア設定
+
+`hosts/gmp2/` は最初から `modules/nixos/secureboot.nix`（Lanzaboote）を有効にしている。真っさらな実機に NixOS を初期インストールした直後は、以下の順序で実機のハードウェア構成と Secure Boot 署名鍵を準備してから初回適用する。
+
+### 1. 実機のハードウェア構成を反映して初回適用する
+
+1. `/etc/nixos/hardware-configuration.nix` で `hosts/gmp2/hardware-configuration.nix`（導入前の仮構成）を上書きする。
+2. ディスク暗号化（LUKS）ありでインストールした場合は、`hosts/e14/default.nix` と同様に `hosts/gmp2/default.nix` へ `boot.initrd.luks.devices."luks-<uuid>".crypttabExtraOpts = [ "tpm2-device=auto" ];` を追記する。
+3. Lanzaboote が参照する署名鍵（`/var/lib/sbctl`）を生成してから `nixos-rebuild boot` を実行する。
+
+```bash
+git add hosts/gmp2
+nix --extra-experimental-features 'nix-command flakes' flake check
+sudo nix run '.#nixosConfigurations.gmp2.pkgs.sbctl' -- create-keys
+sudo nixos-rebuild boot --flake .#gmp2
+```
+
+4. Secure Boot 無効のまま再起動して Lanzaboote UKI での起動を確認した後、[Secure Boot と TPM2 自動解除](#secure-boot-と-tpm2-自動解除)の手順 3〜5（Setup Mode への切替・鍵登録・Secure Boot 有効化・リカバリキーと TPM2 の登録）を実施する。
+
+### 2. ファームウェア・画面向きの確認事項
+
+- **BIOS 版数**: スリープ復帰後にタッチパネル（Ilitek `222a:fff1`）が応答しなくなる既知の不具合を避けるため、BIOS v2.17 以降であることを確認する。GPD 本体は `fwupd`（LVFS）非対応のため、更新が必要な場合は公式配布パッケージを FAT32 USB メモリから適用する。
+- **バッテリー充電上限・バイパス給電**: OS 側ではなく UEFI BIOS の `Main > OEM System Configuration` でハードウェア制御する。
+- **画面回転**: 内蔵 7 インチ液晶はネイティブ縦型パネルのため、コンソールは `fbcon=rotate:1` で横向きに補正している。GNOME セッションの自動回転は `hardware.sensor.iio.enable = true` で有効化しつつ、普段の意図しない回転を防ぐため既定でロック（`orientation-lock = true`）している。タブレット形状で自動回転を使う場合は GNOME 右上のクイック設定から「自動回転」を切り替える。実機の DRM コネクタで初期パネル向きが補正されない場合は、`boot.kernelParams` に `video=DSI-1:panel_orientation=right_side_up`（または `eDP-1`）を追加する。
 
 ## データ用ディスクの初期化（o25l）
 
@@ -162,7 +188,7 @@ sudo systemctl stop sshd
 
 ### 3. 接続・ファイル転送・RDP
 
-Avahi mDNS と `~/.ssh/config` により `o25l` / `e14` の短い名前で接続できる。
+Avahi mDNS と `~/.ssh/config` により `o25l` / `e14` / `gmp2` の短い名前で接続できる。
 
 ```bash
 # SSH 接続
