@@ -173,9 +173,9 @@ wait_for() {
 read_secret_twice() {
   local prompt="$1" a b
   while :; do
-    read -rs -p "$prompt: " a </dev/tty
+    IFS= read -rs -p "$prompt: " a </dev/tty
     printf '\n' >&2
-    read -rs -p "$prompt（確認）: " b </dev/tty
+    IFS= read -rs -p "$prompt（確認）: " b </dev/tty
     printf '\n' >&2
     if [ -z "$a" ]; then
       printf '空にはできない\n' >&2
@@ -193,7 +193,7 @@ read_luks() {
   if [ -n "$luks_file" ]; then
     luks_pass="$(cat "$luks_file")"
   elif [ "$resume" -eq 1 ]; then
-    read -rs -p "LUKS パスフレーズ: " luks_pass </dev/tty
+    IFS= read -rs -p "LUKS パスフレーズ: " luks_pass </dev/tty
     printf '\n' >&2
   else
     luks_pass="$(read_secret_twice "LUKS パスフレーズ（起動時の解除に使用）")"
@@ -206,7 +206,7 @@ read_admin_pass() {
   if [ -n "$password_file" ]; then
     admin_pass="$(cat "$password_file")"
   elif [ "$resume" -eq 1 ]; then
-    read -rs -p "user の sudo パスワード: " admin_pass </dev/tty
+    IFS= read -rs -p "user の sudo パスワード: " admin_pass </dev/tty
     printf '\n' >&2
   else
     admin_pass="$(read_secret_twice "user のパスワード（sudo に使用）")"
@@ -254,9 +254,19 @@ install_system() {
   fi
 
   step "ディスクを初期化する（disko）"
+  # 再実行時に、前回の /mnt/var/lib/sbctl への bind mount を外しておく。
+  installer_ssh 'umount /var/lib/sbctl 2>/dev/null || true'
   printf '%s' "$luks_pass" | installer_ssh 'umask 077; cat > /tmp/secret.key'
-  "${na[@]}" disko "${na_opts[@]}" --generate-hardware-config nixos-generate-config "$hw_config"
+  if ! "${na[@]}" disko "${na_opts[@]}"; then
+    installer_ssh 'rm -f /tmp/secret.key' || true
+    die "ディスクの初期化に失敗した"
+  fi
   installer_ssh 'rm -f /tmp/secret.key'
+
+  # nixos-anywhere の接続はホスト鍵を検証しないため、評価に読み込むファイルはこちらの接続で取得する。
+  step "hardware-configuration.nix を生成する"
+  installer_ssh 'nixos-generate-config --no-filesystems --root /mnt --show-hardware-config' >"$work/hardware-configuration.nix"
+  cp "$work/hardware-configuration.nix" "$hw_config"
 
   step "ホスト鍵を導入先で生成する"
   installer_ssh "set -eu
@@ -277,7 +287,8 @@ install_system() {
     step "Secure Boot の署名鍵を導入先で生成する"
     installer_ssh 'set -eu
       mkdir -p /mnt/var/lib/sbctl /var/lib/sbctl
-      mountpoint -q /var/lib/sbctl || mount --bind /mnt/var/lib/sbctl /var/lib/sbctl
+      umount /var/lib/sbctl 2>/dev/null || true
+      mount --bind /mnt/var/lib/sbctl /var/lib/sbctl
       sbctl create-keys'
   fi
 
@@ -305,10 +316,7 @@ install_system() {
 }
 
 # ---- 初回起動（LUKS の解除、TPM2 への鍵登録） ---------------------------------
-first_boot() {
-  [ -f "$known_hosts" ] || die "$known_hosts がない（導入を先に行う）"
-  [ -n "$luks_pass" ] || read_luks
-
+unlock_initrd() {
   step "initrd の SSH（$target:$initrd_port）を待つ"
   wait_for "initrd" initrd_ssh || die "initrd の SSH に接続できない。アドレスを確認して --resume で再実行する"
 
@@ -322,6 +330,18 @@ first_boot() {
     sleep 2
   done
   printf '%s\n' "$luks_pass" | initrd_ssh_tty systemd-tty-ask-password-agent --query >/dev/null
+}
+
+first_boot() {
+  [ -f "$known_hosts" ] || die "$known_hosts がない（導入を先に行う）"
+  [ -n "$luks_pass" ] || read_luks
+
+  # --resume で、unlock などにより解除済みの場合は initrd での解除を省く。
+  if [ "$resume" -eq 1 ] && system_ssh true >/dev/null 2>&1; then
+    printf '%s は起動済みのため、LUKS の解除を省く\n' "$host" >&2
+  else
+    unlock_initrd
+  fi
 
   step "起動後の SSH（user@$target:$ssh_port）を待つ"
   wait_for "$host" system_ssh || die "$host の SSH に接続できない"
@@ -336,7 +356,7 @@ first_boot() {
     sb="$(system_ssh 'od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null || true' | tr -d ' ')"
     if [ "$sb" != 1 ]; then
       printf '\nSecure Boot が有効になっていない。TPM2 の鍵は Secure Boot の状態（PCR 7）に結び付けるため、\n' >&2
-      printf 'ファームウェア設定で Secure Boot を有効にして起動し、次を実行する:\n  nix run .#provision -- --resume %s %s\n' "$host" "$target" >&2
+      printf 'ファームウェア設定で Secure Boot を有効にして起動し、次を実行する（unlock で解除済みでもよい）:\n  nix run .#provision -- --resume %s %s\n' "$host" "$target" >&2
       exit 3
     fi
   fi
@@ -344,9 +364,19 @@ first_boot() {
   [ -n "$admin_pass" ] || read_admin_pass
 
   step "回復キーと TPM2 の鍵を LUKS に登録する"
-  printf '\n回復キー（TPM2 とパスフレーズの両方が使えない場合の解除用。紙などに控え、機器と別に保管する）:\n' >&2
-  printf '%s\n%s\n' "$admin_pass" "$luks_pass" | system_ssh "sudo -S -p '' sh -c 'read -r PASSWORD; export PASSWORD; systemd-cryptenroll --recovery-key $luks_dev'"
-  printf '%s\n%s\n' "$admin_pass" "$luks_pass" | system_ssh "sudo -S -p '' sh -c 'read -r PASSWORD; export PASSWORD; systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 $luks_dev'"
+  # 再実行に備え、回復キーは未登録の場合だけ追加し、TPM2 の鍵は既存のものを置き換える。
+  # 標準入力の 1 行目は sudo、2 行目は LUKS パスフレーズとして読む。
+  # shellcheck disable=SC2016 # 導入先のシェルで展開する
+  local enroll='IFS= read -r PASSWORD; export PASSWORD; dev="$1"
+    if systemd-cryptenroll "$dev" | grep -qw recovery; then
+      echo "回復キーは登録済みのため追加しない" >&2
+    else
+      echo "回復キー（TPM2 とパスフレーズの両方が使えない場合の解除用。紙などに控え、機器と別に保管する）:" >&2
+      systemd-cryptenroll --recovery-key "$dev"
+    fi
+    systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --wipe-slot=tpm2 "$dev"'
+  # shellcheck disable=SC2029 # 引数は導入先で展開する
+  printf '%s\n%s\n' "$admin_pass" "$luks_pass" | system_ssh "sudo -k -S -p '' sh -c '$enroll' sh $(printf '%q' "$luks_dev")"
   printf '\n%s の導入が完了した。以降の起動は TPM2 で自動解除される。\n' "$host" >&2
 }
 
