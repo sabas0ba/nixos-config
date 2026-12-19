@@ -12,11 +12,14 @@
 
   networking.hostName = "gmp2";
 
-  # 内蔵 7 インチ液晶はネイティブ縦型パネルが横向きに実装されているため、
-  # コンソール（LUKS パスフレーズ入力・TTY）を右 90 度回転して横向き表示に合わせる。
+  # 内蔵 7 インチ液晶（DSI-1）はネイティブ縦型パネルが横向きに実装されているため、
+  # コンソール（LUKS パスフレーズ入力・TTY）と DRM パネル向き（GDM・GNOME Wayland）を横向きに補正する。
   # 実機導入後に LUKS を使う場合は e14 と同様に boot.initrd.luks.devices."luks-<uuid>".crypttabExtraOpts
   # へ [ "tpm2-device=auto" ] を追加する。
-  boot.kernelParams = [ "fbcon=rotate:1" ];
+  boot.kernelParams = [
+    "fbcon=rotate:1"
+    "video=DSI-1:panel_orientation=right_side_up"
+  ];
 
   hardware = {
     # Intel N250 / Core i3-N300 内蔵 GPU の VA-API / Quick Sync 動画デコード支援。
@@ -27,6 +30,47 @@
 
     # 内蔵加速度センサ（mxc4005）による 2-in-1 画面回転とタブレットモード検知を有効化する。
     sensor.iio.enable = true;
+  };
+
+  # 内蔵タッチパッド（ALPS 36b6:c001）が INPUT_PROP_BUTTONPAD（面押し込み式クリックパッド）を
+  # 誤報告するため、そのままでは独立した物理マウスボタン（左・中・右クリック）が正常に機能しない。
+  # buttonpad 属性を除外し、物理ボタン付きタッチパッドとして libinput に認識させる。
+  environment.etc."libinput/local-overrides.quirks".text = ''
+    [GPD MicroPC 2 Touchpad]
+    MatchName=ALPS0001:00 36B6:C001 Touchpad
+    MatchUdevType=touchpad
+    MatchDMIModalias=dmi:*:svnGPD:pnG1688-08:*
+    AttrInputProp=-INPUT_PROP_BUTTONPAD
+  '';
+
+  # 出荷時 BIOS（v2.15 等）では s2idle スリープ復帰時にタッチパネル（Ilitek ILTP7807）の
+  # I2C-HID 再初期化が行われず無応答になることがあるため、復帰時にドライバを再バインドする。
+  systemd.services.gmp2-touchscreen-resume = {
+    description = "Rebind GPD MicroPC 2 touchscreen after sleep";
+    after = [
+      "suspend.target"
+      "hibernate.target"
+      "hybrid-sleep.target"
+      "suspend-then-hibernate.target"
+    ];
+    wantedBy = [
+      "suspend.target"
+      "hibernate.target"
+      "hybrid-sleep.target"
+      "suspend-then-hibernate.target"
+    ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      dev="i2c-ILTP7807:00"
+      drv="/sys/bus/i2c/drivers/i2c_hid_acpi"
+      if [ -e "$drv/$dev" ]; then
+        printf '%s' "$dev" > "$drv/unbind"
+        sleep 1
+        printf '%s' "$dev" > "$drv/bind"
+      elif [ -e "/sys/bus/i2c/devices/$dev" ] && [ -w "$drv/bind" ]; then
+        printf '%s' "$dev" > "$drv/bind"
+      fi
+    '';
   };
 
   services = {

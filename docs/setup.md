@@ -68,11 +68,16 @@ sudo nixos-rebuild boot --flake .#gmp2
 
 4. Secure Boot 無効のまま再起動して Lanzaboote UKI での起動を確認した後、[Secure Boot と TPM2 自動解除](#secure-boot-と-tpm2-自動解除)の手順 3〜5（Setup Mode への切替・鍵登録・Secure Boot 有効化・リカバリキーと TPM2 の登録）を実施する。
 
-### 2. ファームウェア・画面向きの確認事項
+### 2. ファームウェア・ハードウェア設定の確認事項
 
-- **BIOS 版数**: スリープ復帰後にタッチパネル（Ilitek `222a:fff1`）が応答しなくなる既知の不具合を避けるため、BIOS v2.17 以降であることを確認する。GPD 本体は `fwupd`（LVFS）非対応のため、更新が必要な場合は公式配布パッケージを FAT32 USB メモリから適用する。
-- **バッテリー充電上限・バイパス給電**: OS 側ではなく UEFI BIOS の `Main > OEM System Configuration` でハードウェア制御する。
-- **画面回転**: 内蔵 7 インチ液晶はネイティブ縦型パネルのため、コンソールは `fbcon=rotate:1` で横向きに補正している。GNOME セッションの自動回転は `hardware.sensor.iio.enable = true` で有効化しつつ、普段の意図しない回転を防ぐため既定でロック（`orientation-lock = true`）している。タブレット形状で自動回転を使う場合は GNOME 右上のクイック設定から「自動回転」を切り替える。実機の DRM コネクタで初期パネル向きが補正されない場合は、`boot.kernelParams` に `video=DSI-1:panel_orientation=right_side_up`（または `eDP-1`）を追加する。
+- **BIOS 版数と更新の注意**: 以前公開された BIOS v2.17（`BIOS_M2_V2.17_GPD.exe`）は、書換完了後の給電・起動不能（文鎮化）の不具合報告により GPD 公式配布ページから取り下げられている。外部ミラー等に残っている v2.17 は適用せず、出荷時 BIOS（v2.15 等、初期版の Secure Boot 鍵管理不具合は修正済み）のまま運用する。GPD 本体は `fwupd`（LVFS）非対応である。
+- **UEFI BIOS 設定項目**:
+  - **バッテリー充電上限・バイパス給電**: OS 側ではなく UEFI BIOS の `Main > OEM System Configuration` でハードウェア制御する。
+  - **TDP・Fast Boot**: 静音・低発熱で運用する場合は TDP を既定の 15W から 6W または 8W（静音ファンモード対応）へ変更できる。スリープ復帰の安定性向上のため `AMI Fast Boot` は `Disabled` を推奨する。
+- **画面回転（`DSI-1`）**: 内蔵 7 インチ液晶はネイティブ縦型パネルのため、`boot.kernelParams` の `fbcon=rotate:1` と `video=DSI-1:panel_orientation=right_side_up` でコンソール・GDM・GNOME Wayland を横向きに補正している。自動回転は `hardware.sensor.iio.enable = true` で有効化しつつ既定でロック（`orientation-lock = true`）しているため、タブレット形状で自動回転を使う場合は GNOME 右上のクイック設定から「自動回転」を切り替える。
+- **タッチパネルと物理マウスボタンの補正**:
+  - 出荷時 BIOS（v2.15 等）でスリープ復帰後にタッチパネル（Ilitek `i2c-ILTP7807:00`）が無応答になる事象は、`gmp2-touchscreen-resume.service` による `i2c_hid_acpi` ドライバの再バインドで自動回復させている。
+  - 内蔵タッチパッド（`ALPS0001:00 36B6:C001 Touchpad`）が `INPUT_PROP_BUTTONPAD` を誤報告して独立した物理マウスボタン（左・中・右クリック）が効かなくなる事象は、`/etc/libinput/local-overrides.quirks` で補正している。
 
 ## データ用ディスクの初期化（o25l）
 
