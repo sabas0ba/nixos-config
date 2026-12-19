@@ -35,12 +35,13 @@ flowchart TB
   subgraph Targets["評価ターゲット"]
     o25l["nixosConfigurations.o25l"]
     e14["nixosConfigurations.e14"]
+    gmp2["nixosConfigurations.gmp2"]
     minimal["checks.eval-minimal"]
     vme2e["packages.vm-e2e"]
     devshell["devShells.default / bootstrap"]
   end
 
-  flake --> o25l & e14 & minimal & vme2e & devshell
+  flake --> o25l & e14 & gmp2 & minimal & vme2e & devshell
 
   subgraph NixOSMods["modules/nixos/（lib.mkDefault ベース）"]
     base["base.nix (+ telemetry.nix)"]
@@ -55,6 +56,7 @@ flowchart TB
 
   o25l --> base & ssh & desktop & jp & sb & virt & nv & gaming
   e14 --> base & ssh & desktop & jp & sb & virt
+  gmp2 --> base & ssh & desktop & jp & sb & virt
   minimal --> base & ssh
   vme2e --> base & ssh
 

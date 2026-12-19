@@ -14,6 +14,7 @@
 
 ```bash
 nix run .#vm-e14
+nix run .#vm-gmp2
 nix run .#vm-o25l
 ```
 
