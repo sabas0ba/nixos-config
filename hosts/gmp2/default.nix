@@ -12,14 +12,19 @@
 
   networking.hostName = "gmp2";
 
-  # 内蔵 7 インチ液晶（DSI-1）はネイティブ縦型パネルが横向きに実装されているため、
-  # コンソール（LUKS パスフレーズ入力・TTY）と DRM パネル向き（GDM・GNOME Wayland）を横向きに補正する。
-  # 実機導入後に LUKS を使う場合は e14 と同様に boot.initrd.luks.devices."luks-<uuid>".crypttabExtraOpts
-  # へ [ "tpm2-device=auto" ] を追加する。
-  boot.kernelParams = [
-    "fbcon=rotate:1"
-    "video=DSI-1:panel_orientation=right_side_up"
-  ];
+  boot = {
+    # device パスは hardware-configuration.nix で定義されているため、TPM2 自動解除オプションのみマージする。
+    initrd.luks.devices."luks-cd8bae92-0b72-46f6-b57a-dd99312d4388".crypttabExtraOpts = [
+      "tpm2-device=auto"
+    ];
+
+    # 内蔵 7 インチ液晶（DSI-1）はネイティブ縦型パネルが横向きに実装されているため、
+    # コンソール（LUKS パスフレーズ入力・TTY）と DRM パネル向き（GDM・GNOME Wayland）を横向きに補正する。
+    kernelParams = [
+      "fbcon=rotate:1"
+      "video=DSI-1:panel_orientation=right_side_up"
+    ];
+  };
 
   hardware = {
     # Intel N250 / Core i3-N300 内蔵 GPU の VA-API / Quick Sync 動画デコード支援。
