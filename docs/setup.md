@@ -145,7 +145,7 @@ sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks
 
 ### 1. リモート接続用 SSH 鍵の登録（初回のみ）
 
-GitHub 用の鍵とは分離して作成し、公開鍵を `modules/nixos/ssh.nix` の `users.users.user.openssh.authorizedKeys.keys` へ追記して適用する。
+GitHub 用の鍵とは分離して作成し、公開鍵を `modules/common/ssh-keys.nix` へ追記して適用する。
 
 ```bash
 ssh-keygen -t ed25519 -C "user@<host>-remote" -f ~/.ssh/id_ed25519_remote

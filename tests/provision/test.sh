@@ -9,6 +9,8 @@
 # 2. 複製から ISO をビルドし、NVMe を持つ VM で起動する。
 # 3. provision を実行し、電源断の後は ISO を外して起動し、初回解除（x86_64 は TPM2 への鍵登録まで）を進める。
 # 4. 導入結果を確かめ、再起動して解除の経路を確かめる。
+# 5. 起動済みの状態で provision --resume を再実行し、解除を省いて完了すること、
+#    鍵スロットが重複しないこと（x86_64）を確かめる。
 #
 # VM と実行環境のアーキテクチャが同じで KVM があれば使い、なければ TCG で動かす。
 # aarch64 の構成のビルドには aarch64 のビルド環境が必要。
@@ -211,6 +213,22 @@ else
     grep -q password "$HOME/cryptenroll"
     if grep -q tpm2 "$HOME/cryptenroll"; then exit 1; fi'
 fi
+
+log "起動済みの状態で provision --resume を再実行する"
+(
+  cd "$src" || exit 1
+  nix run .#provision -- --resume -i "$vm/id_ed25519" \
+    --ssh-port "$ssh_port" --initrd-port "$initrd_port" \
+    --luks-passphrase-file "$vm/luks" --password-file "$vm/password" \
+    "$host" 127.0.0.1
+)
+if [ "$host" = agentbox-x86-64-pc ]; then
+  # shellcheck disable=SC2016 # VM 側のシェルで展開する
+  "${ssh_test[@]}" 'set -eu
+    printf "%s\n" test-user-password | sudo -S -p "" systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks | tee "$HOME/slots" >&2
+    [ "$(grep -cw recovery "$HOME/slots")" -eq 1 ]
+    [ "$(grep -cw tpm2 "$HOME/slots")" -eq 1 ]'
+fi
 poweroff_vm
 
 # Raspberry Pi 5 と同じ initrd の SSH による解除経路を確かめる。
@@ -241,7 +259,7 @@ kill "$unlock_job" 2>/dev/null || true
 poweroff_vm
 
 if [ "$host" = agentbox-x86-64-pc ]; then
-  log "成功: agentbox-x86-64-pc の導入、Secure Boot、TPM2 による自動解除、unlock による解除を確認した"
+  log "成功: agentbox-x86-64-pc の導入、Secure Boot、TPM2 による自動解除、--resume の再実行、unlock による解除を確認した"
 else
-  log "成功: agentbox-aarch64-vm の導入、initrd の SSH による初回解除、unlock による解除を確認した"
+  log "成功: agentbox-aarch64-vm の導入、initrd の SSH による初回解除、--resume の再実行、unlock による解除を確認した"
 fi

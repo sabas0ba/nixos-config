@@ -76,7 +76,7 @@ nix run .#provision -- <host> <address>
 1. 接続先が起動媒体であること、アーキテクチャ、導入先ディスク、（x86_64 では）Setup Mode を確かめる。
 2. ディスク消去の確認としてホスト名を入力させる。
 3. LUKS のパスフレーズと `user` のパスワード（sudo 用）を入力させる。
-4. nixos-anywhere でディスクを初期化し、`hosts/<host>/hardware-configuration.nix` を生成する。
+4. nixos-anywhere でディスクを初期化し、`hosts/<host>/hardware-configuration.nix` を生成する（ホスト鍵を固定した接続で取得する）。
 5. sshd と initrd の SSH のホスト鍵を導入先で生成し、公開鍵を `hosts/<host>/ssh_known_hosts` に記録する。
 6. x86_64 では Secure Boot の署名鍵を導入先で生成する（`/var/lib/sbctl`）。
 7. NixOS を導入し、`user` のパスワードを設定する。
@@ -91,7 +91,8 @@ nix run .#provision -- <host> <address>
     回復キーは一度だけ表示されるため、控えて機器と別に保管する。
 
 Secure Boot が自動で有効にならない機種では、手順 12 の前で終了する。ファームウェア設定で有効にして起動し、
-`nix run .#unlock -- <host> <address>` で解除してから残りを行う。
+次で残りを行う。initrd が解除を待っていれば解除し、`nix run .#unlock` で解除済みなら手順 11 から続ける。
+回復キーが登録済みなら追加せず、TPM2 の鍵は置き換えるため、再実行してよい。
 
 ```bash
 nix run .#provision -- --resume <host> <address>
@@ -165,7 +166,8 @@ nix run .#test-provision
 2. 媒体を外して起動し、初回解除と TPM2 への鍵登録を行う。
 3. Secure Boot の有効、LUKS の鍵スロット（TPM2・回復キー）、`sbctl verify` による署名を確かめる。
 4. 再起動して TPM2 で自動解除されることを確かめる。
-5. TPM2 を外して起動し、`nix run .#unlock` で解除できることを確かめる（Raspberry Pi 5 と同じ経路）。
+5. 起動済みの状態で `provision --resume` を再実行し、鍵スロットが重複しないことを確かめる。
+6. TPM2 を外して起動し、`nix run .#unlock` で解除できることを確かめる（Raspberry Pi 5 と同じ経路）。
 
 KVM がない環境では TCG で 1 時間程度かかる。ログは `.work/provision-test/vm/` に残る。
 
@@ -183,7 +185,8 @@ nix run .#test-provision -- agentbox-aarch64-vm
 1. initrd の SSH による初回解除。
 2. aarch64 で起動、`/boot/firmware` が vfat、initrd の SSH ホスト鍵の配置、ルートが LUKS 上、
    鍵スロットはパスフレーズのみ。
-3. 再起動後の `nix run .#unlock` による解除。
+3. 起動済みの状態での `provision --resume` の再実行（解除を省いて完了する）。
+4. 再起動後の `nix run .#unlock` による解除。
 
 aarch64 のビルド環境が必要（x86_64 の NixOS では `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`）。
 カーネルは公式のバイナリキャッシュから取得し、構成固有の生成物だけをエミュレーションでビルドする。
