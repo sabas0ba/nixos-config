@@ -9,6 +9,7 @@
 | [setup.md](setup.md) | 新規ホスト導入・データディスク初期化・Secure Boot / TPM2 導入および復旧・オンデマンド SSH / RDP |
 | [gaming.md](gaming.md) | Flatpak によるゲーム環境（Steam・VRChat・WiVRn）の隔離仕様と運用手順 |
 | [remote-setup.md](remote-setup.md) | 画面を接続しない機器（x86_64 小型 PC・Raspberry Pi 5）へのリモート導入と起動時の LUKS 解除 |
+| [gce.md](gce.md) | GCE の VM（`agentbox-x86-64-gce`）への導入と更新 |
 | [vm.md](vm.md) | 実機適用前のホスト VM・ユーザ環境コンテナによる手元検証 |
 
 ## 全体アーキテクチャ
@@ -104,13 +105,14 @@ flowchart LR
 | `modules/common/telemetry.nix` | telemetry 無効化の環境変数一覧（SSOT） | NixOS 側と Home Manager 側の双方から参照する |
 | `modules/common/ssh-keys.nix` | リモート接続用の公開鍵一覧 | 自身の公開鍵へ差し替える |
 | `modules/disko/` | リモート導入ホストのディスク構成（disko） | 導入先ディスクは `agentDisk.device` で指定する |
-| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`remote-host`・`firmware-boot-partition`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`remote-host`・`firmware-boot-partition`・`gce`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`・拡張） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
 | `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・`orca/`・`stacks/`） | `stacks.*` オプションで用途別に有効・無効を切り替える |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |
 | `container/` | Home Manager 環境（CLI 部分）を検証する OCI イメージ定義 | そのまま流用可能 |
 | `tests/e2e.nix` | QEMU 2 VM による E2E テスト（オンデマンド SSH・FW・mDNS・telemetry ポリシー等） | そのまま流用可能 |
 | `pkgs/provision/`・`tests/provision/` | リモート導入（`nix run .#provision`・`.#unlock`）と、その VM 通し検証（`nix run .#test-provision`） | [remote-setup.md](remote-setup.md) を参照 |
+| `modules/nixos/gce.nix`・`tests/gce/` | GCE 向け設定と取り込み用イメージ（`nix build .#gce-image`）、VM での起動検証（`nix run .#test-gce-image`） | [gce.md](gce.md) を参照 |
 | `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） | そのまま流用可能 |
 
 ## 設計仕様
