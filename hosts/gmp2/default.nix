@@ -37,16 +37,34 @@
     sensor.iio.enable = true;
   };
 
-  # 内蔵タッチパッド（ALPS 36b6:c001）が INPUT_PROP_BUTTONPAD（面押し込み式クリックパッド）を
-  # 誤報告するため、そのままでは独立した物理マウスボタン（左・中・右クリック）が正常に機能しない。
-  # buttonpad 属性を除外し、物理ボタン付きタッチパッドとして libinput に認識させる。
-  environment.etc."libinput/local-overrides.quirks".text = ''
-    [GPD MicroPC 2 Touchpad]
-    MatchName=ALPS0001:00 36B6:C001 Touchpad
-    MatchUdevType=touchpad
-    MatchDMIModalias=dmi:*:svnGPD:pnG1688-08:*
-    AttrInputProp=-INPUT_PROP_BUTTONPAD
-  '';
+  environment.etc = {
+    # データ用 microSD カード（o25l と同じラベル命名・TPM2 自動解除構成）。
+    # 未挿入時でも起動を妨げないよう nofail を付与する。
+    crypttab.text = ''
+      archive LABEL=archive-luks none tpm2-device=auto,nofail
+    '';
+
+    # 内蔵タッチパッド（ALPS 36b6:c001）が INPUT_PROP_BUTTONPAD（面押し込み式クリックパッド）を
+    # 誤報告するため、そのままでは独立した物理マウスボタン（左・中・右クリック）が正常に機能しない。
+    # buttonpad 属性を除外し、物理ボタン付きタッチパッドとして libinput に認識させる。
+    "libinput/local-overrides.quirks".text = ''
+      [GPD MicroPC 2 Touchpad]
+      MatchName=ALPS0001:00 36B6:C001 Touchpad
+      MatchUdevType=touchpad
+      MatchDMIModalias=dmi:*:svnGPD:pnG1688-08:*
+      AttrInputProp=-INPUT_PROP_BUTTONPAD
+    '';
+  };
+
+  fileSystems."/archive" = {
+    device = "/dev/mapper/archive";
+    fsType = "btrfs";
+    options = [
+      "compress=zstd"
+      "noatime"
+      "nofail"
+    ];
+  };
 
   # 出荷時 BIOS（v2.15 等）では s2idle スリープ復帰時にタッチパネル（Ilitek ILTP7807）の
   # I2C-HID 再初期化が行われず無応答になることがあるため、復帰時にドライバを再バインドする。
