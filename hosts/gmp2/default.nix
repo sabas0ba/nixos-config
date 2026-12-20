@@ -79,8 +79,8 @@
   };
 
   services = {
-    # 電源ボタン一体型の指紋センサ（Microarray 系）。標準 libfprint ドライバで待ち受ける。
-    fprintd.enable = true;
+    # 電源ボタン一体型の指紋センサ（Microarray MAFP8800、SPI 接続: acpi:MAFP8800）は
+    # 標準 libfprint 未対応（upstream MR !580 で開発中）のため現時点では無効とする。
 
     # NVMe SSD の週次 TRIM と SMART 健全性・温度監視。
     fstrim.enable = true;
