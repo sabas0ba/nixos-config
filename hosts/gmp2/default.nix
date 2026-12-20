@@ -1,4 +1,7 @@
 { pkgs, ... }:
+let
+  libfprintMafp8800 = pkgs.callPackage ../../pkgs/libfprint-mafp8800.nix { };
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -24,6 +27,14 @@
       "fbcon=rotate:1"
       "video=DSI-1:panel_orientation=right_side_up"
     ];
+
+    # MAFP8800 指紋センサの SPI 通信用カーネルモジュール。
+    # 1 フレーム読込（20,480 バイト）が既定の spidev バッファ（4,096 バイト）を超え、
+    # 分割転送になると CS が切れて画像後半が欠落するため 32,768 バイトへ拡張する。
+    kernelModules = [ "spidev" ];
+    extraModprobeConfig = ''
+      options spidev bufsiz=32768
+    '';
   };
 
   hardware = {
@@ -97,8 +108,15 @@
   };
 
   services = {
-    # 電源ボタン一体型の指紋センサ（Microarray MAFP8800、SPI 接続: acpi:MAFP8800）は
-    # 標準 libfprint 未対応（upstream MR !580 で開発中）のため現時点では無効とする。
+    # 電源ボタン一体型の指紋センサ（Microarray MAFP8800、SPI 接続: acpi:MAFP8800）。
+    # 標準 libfprint 未対応のため upstream MR !580 適用版 libfprint で fprintd を構成する。
+    fprintd = {
+      enable = true;
+      package = pkgs.fprintd.override { libfprint = libfprintMafp8800; };
+    };
+
+    # libfprint-mafp8800 が生成する 70-libfprint-2.rules（acpi:MAFP8800: の spidev バインド）を適用する。
+    udev.packages = [ libfprintMafp8800 ];
 
     # NVMe SSD の週次 TRIM と SMART 健全性・温度監視。
     fstrim.enable = true;
