@@ -78,7 +78,7 @@ sudo nixos-rebuild boot --flake .#gmp2
 - **タッチパネルと物理マウスボタンの補正**:
   - 出荷時 BIOS（v2.15 等）でスリープ復帰後にタッチパネル（Ilitek `i2c-ILTP7807:00`）が無応答になる事象は、`gmp2-touchscreen-resume.service` による `i2c_hid_acpi` ドライバの再バインドで自動回復させている。
   - 内蔵タッチパッド（`ALPS0001:00 36B6:C001 Touchpad`）が `INPUT_PROP_BUTTONPAD` を誤報告して独立した物理マウスボタン（左・中・右クリック）が効かなくなる事象は、`/etc/libinput/local-overrides.quirks` で補正している。
-- **指紋センサ（`MAFP8800`）**: 電源ボタン一体型の指紋センサは SPI 接続（`spi-MAFP8800:00` / `MODALIAS=acpi:MAFP8800:`）の Microarray 製であり、標準 `libfprint` では未対応（upstream MR !580 で開発中）のため、`hosts/gmp2/default.nix` では現時点で `fprintd` を無効としている。
+- **指紋センサ（`MAFP8800`）**: 電源ボタン一体型の指紋センサは SPI 接続（`spi-MAFP8800:00` / `MODALIAS=acpi:MAFP8800:`）の Microarray 製であり、標準 `libfprint` 未収録のため `pkgs/libfprint-mafp8800.nix`（upstream MR !580 を固定コミット・SHA256 で組み込み）と `options spidev bufsiz=32768`（20,480 バイトの 1 フレーム一括転送用）で有効化している。初回登録開始直後の 1〜2 秒は背景フレームの自動キャリブレーション（`/var/lib/fprint/mafp_calibration` へ保存）が行われるため、`Enrolling` 表示が出るまではセンサに触れずに待つ。キャリブレーションをやり直す場合は `sudo systemctl stop fprintd && sudo rm -f /var/lib/fprint/mafp_calibration` を実行する。
 
 ## データ用ディスクの初期化（o25l）
 
