@@ -3,4 +3,5 @@
 [
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFcWs88LGdqtsFr1P5oKnoaKZsg0yLhgF7ovMrBu2rVa user@o25l-remote"
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhdpOm4rDcKETKbbK5OeTDp+mjyfUZ7AVoZTr65Ng+f user@e14-remote"
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICDn8PIWyKdSM3CIfdQP4T/0ON9ovYkCdW11m7B/lJDE user@gmp2-remote"
 ]
