@@ -12,14 +12,19 @@
 
   networking.hostName = "gmp2";
 
-  # 内蔵 7 インチ液晶（DSI-1）はネイティブ縦型パネルが横向きに実装されているため、
-  # コンソール（LUKS パスフレーズ入力・TTY）と DRM パネル向き（GDM・GNOME Wayland）を横向きに補正する。
-  # 実機導入後に LUKS を使う場合は e14 と同様に boot.initrd.luks.devices."luks-<uuid>".crypttabExtraOpts
-  # へ [ "tpm2-device=auto" ] を追加する。
-  boot.kernelParams = [
-    "fbcon=rotate:1"
-    "video=DSI-1:panel_orientation=right_side_up"
-  ];
+  boot = {
+    # device パスは hardware-configuration.nix で定義されているため、TPM2 自動解除オプションのみマージする。
+    initrd.luks.devices."luks-cd8bae92-0b72-46f6-b57a-dd99312d4388".crypttabExtraOpts = [
+      "tpm2-device=auto"
+    ];
+
+    # 内蔵 7 インチ液晶（DSI-1）はネイティブ縦型パネルが横向きに実装されているため、
+    # コンソール（LUKS パスフレーズ入力・TTY）と DRM パネル向き（GDM・GNOME Wayland）を横向きに補正する。
+    kernelParams = [
+      "fbcon=rotate:1"
+      "video=DSI-1:panel_orientation=right_side_up"
+    ];
+  };
 
   hardware = {
     # Intel N250 / Core i3-N300 内蔵 GPU の VA-API / Quick Sync 動画デコード支援。
@@ -74,8 +79,8 @@
   };
 
   services = {
-    # 電源ボタン一体型の指紋センサ（Microarray 系）。標準 libfprint ドライバで待ち受ける。
-    fprintd.enable = true;
+    # 電源ボタン一体型の指紋センサ（Microarray MAFP8800、SPI 接続: acpi:MAFP8800）は
+    # 標準 libfprint 未対応（upstream MR !580 で開発中）のため現時点では無効とする。
 
     # NVMe SSD の週次 TRIM と SMART 健全性・温度監視。
     fstrim.enable = true;

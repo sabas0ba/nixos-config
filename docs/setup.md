@@ -62,7 +62,7 @@ sudo nixos-rebuild boot --flake .#<host>
 ```bash
 git add hosts/gmp2
 nix --extra-experimental-features 'nix-command flakes' flake check
-sudo nix run '.#nixosConfigurations.gmp2.pkgs.sbctl' -- create-keys
+sudo nix --extra-experimental-features 'nix-command flakes' run '.#nixosConfigurations.gmp2.pkgs.sbctl' -- create-keys
 sudo nixos-rebuild boot --flake .#gmp2
 ```
 
@@ -70,7 +70,7 @@ sudo nixos-rebuild boot --flake .#gmp2
 
 ### 2. ファームウェア・ハードウェア設定の確認事項
 
-- **BIOS 版数と更新の注意**: 以前公開された BIOS v2.17（`BIOS_M2_V2.17_GPD.exe`）は、書換完了後の給電・起動不能（文鎮化）の不具合報告により GPD 公式配布ページから取り下げられている。外部ミラー等に残っている v2.17 は適用せず、出荷時 BIOS（v2.15 等、初期版の Secure Boot 鍵管理不具合は修正済み）のまま運用する。GPD 本体は `fwupd`（LVFS）非対応である。
+- **BIOS 版数と更新の注意**: 以前公開された BIOS v2.17（`BIOS_M2_V2.17_GPD.exe`）は、書換完了後の給電・起動不能（文鎮化）の不具合報告により GPD 公式配布ページから取り下げられている。外部ミラー等に残っている v2.17 は適用せず、出荷時 BIOS（v2.15・v2.18 等、初期版の Secure Boot 鍵管理不具合は修正済み）のまま運用する。GPD 本体は `fwupd`（LVFS）非対応である。
 - **UEFI BIOS 設定項目**:
   - **バッテリー充電上限・バイパス給電**: OS 側ではなく UEFI BIOS の `Main > OEM System Configuration` でハードウェア制御する。
   - **TDP・Fast Boot**: 静音・低発熱で運用する場合は TDP を既定の 15W から 6W または 8W（静音ファンモード対応）へ変更できる。スリープ復帰の安定性向上のため `AMI Fast Boot` は `Disabled` を推奨する。
@@ -78,6 +78,7 @@ sudo nixos-rebuild boot --flake .#gmp2
 - **タッチパネルと物理マウスボタンの補正**:
   - 出荷時 BIOS（v2.15 等）でスリープ復帰後にタッチパネル（Ilitek `i2c-ILTP7807:00`）が無応答になる事象は、`gmp2-touchscreen-resume.service` による `i2c_hid_acpi` ドライバの再バインドで自動回復させている。
   - 内蔵タッチパッド（`ALPS0001:00 36B6:C001 Touchpad`）が `INPUT_PROP_BUTTONPAD` を誤報告して独立した物理マウスボタン（左・中・右クリック）が効かなくなる事象は、`/etc/libinput/local-overrides.quirks` で補正している。
+- **指紋センサ（`MAFP8800`）**: 電源ボタン一体型の指紋センサは SPI 接続（`spi-MAFP8800:00` / `MODALIAS=acpi:MAFP8800:`）の Microarray 製であり、標準 `libfprint` では未対応（upstream MR !580 で開発中）のため、`hosts/gmp2/default.nix` では現時点で `fprintd` を無効としている。
 
 ## データ用ディスクの初期化（o25l）
 
@@ -112,17 +113,17 @@ sudo chown user:users /scratch /archive
 
 #### 1. Secure Boot 鍵を生成する
 
-`nixos-rebuild boot` の前に `/var/lib/sbctl` を用意する。初回は `sbctl` が未導入のため flake 内の固定済みパッケージを使う。
+`nixos-rebuild boot` の前に `/var/lib/sbctl` を用意する。初回は `sbctl` および Flakes が未導入のため、`--extra-experimental-features` を付けて flake 内の固定済みパッケージを使う。
 
 ```bash
-sudo nix run '.#nixosConfigurations.<host>.pkgs.sbctl' -- create-keys
+sudo nix --extra-experimental-features 'nix-command flakes' run '.#nixosConfigurations.<host>.pkgs.sbctl' -- create-keys
 ```
 
 #### 2. 構成を反映し、署名済み UKI を確認する
 
 ```bash
 sudo nixos-rebuild boot --flake .#<host>
-sudo nix run '.#nixosConfigurations.<host>.pkgs.sbctl' -- verify
+sudo nix --extra-experimental-features 'nix-command flakes' run '.#nixosConfigurations.<host>.pkgs.sbctl' -- verify
 ```
 
 この時点では Secure Boot 無効のまま再起動し、`systemd` initrd + Lanzaboote UKI で起動できることを確認する。
@@ -132,6 +133,9 @@ sudo nix run '.#nixosConfigurations.<host>.pkgs.sbctl' -- verify
 #### 3. UEFI を Setup Mode にし、鍵を登録する
 
 1. `systemctl reboot --firmware-setup` で UEFI 画面へ入り、Secure Boot キーを消去して Setup Mode にする。
+   - AMI UEFI（Aptio 5.27 等）で `Reset to Setup Mode` や `PK` 削除が同一セッション内で効かない場合は、次の 2 段階で行う。
+     1. `Security > Secure Boot` で `Secure Boot: Disabled`、`Secure Boot Mode: Custom`、`Key Management > Factory Key Provision: Disabled`（ある場合）を設定し、一度 **Save Changes and Exit** して UEFI に入り直す。
+     2. 再度 `Key Management` を開き、`Platform Key (PK)` → `Delete`（確認ダイアログで明示的に `Yes`）を実行し、画面上の `System Mode` 表記が変わらなくても **Save Changes and Exit** で起動する。
 2. Secure Boot 無効のまま NixOS を起動し、鍵を登録する。
 
 ```bash
@@ -140,6 +144,13 @@ sudo sbctl enroll-keys --microsoft --firmware-builtin
 ```
 
 - 補足: Option ROM やマザーボード内蔵証明書を保持するため `--microsoft --firmware-builtin` を指定する（非対応機種では `--microsoft` のみ）。
+- 補足: `PK` のみ削除したことで既存の `KEK`・`db` が `efivarfs` 上に残り、`File is immutable` で失敗する場合は、flake 内の `e2fsprogs` で immutable 属性（`i`）を解除してから再実行する。
+
+```bash
+sudo nix shell '.#nixosConfigurations.<host>.pkgs.e2fsprogs' -c chattr -i \
+  /sys/firmware/efi/efivars/KEK-8be4df61-93ca-11d2-aa0d-00e098032b8c \
+  /sys/firmware/efi/efivars/db-d719b2cb-3d3a-4596-a3bc-dad00e67656f
+```
 
 #### 4. Secure Boot を有効化する
 
