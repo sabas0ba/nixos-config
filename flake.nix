@@ -60,6 +60,7 @@
       telemetry = import ./modules/common/telemetry.nix;
       provisionTools = pkgs.callPackage ./pkgs/provision { };
       provisionTest = pkgs.callPackage ./tests/provision { };
+      gceTest = pkgs.callPackage ./tests/gce { };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
       claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
@@ -305,15 +306,11 @@
           inherit (provisionTest) meta;
         };
         # GCE 用イメージの起動検証（1 GiB メモリの VM）。
-        test-gce-image =
-          let
-            test = pkgs.callPackage ./tests/gce { };
-          in
-          {
-            type = "app";
-            program = nixpkgs.lib.getExe test;
-            inherit (test) meta;
-          };
+        test-gce-image = {
+          type = "app";
+          program = nixpkgs.lib.getExe gceTest;
+          inherit (gceTest) meta;
+        };
       };
 
       formatter.${system} = pkgs.writeShellApplication {
@@ -366,9 +363,10 @@
           printf '%s\n' ${nixpkgs.lib.escapeShellArg (builtins.unsafeDiscardStringContext minimalHost.config.system.build.toplevel.drvPath)} > "$out"
         '';
 
-        # 導入用スクリプトのビルド（bash -n と shellcheck）。
+        # 導入・検証用スクリプトのビルド（bash -n と shellcheck）。
         inherit (provisionTools) provision unlock;
         test-provision = provisionTest;
+        test-gce-image = gceTest;
 
         # packages.aarch64-linux は実行システム以外のため flake check の対象外となる。
         # 各属性の drvPath を評価し、評価エラーと assertions を検出する（ビルドはしない）。
