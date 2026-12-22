@@ -73,7 +73,7 @@
   systemd.services.ssh-host-key-console = {
     description = "Print the SSH host public key to the serial console";
     wantedBy = [ "multi-user.target" ];
-    wants = [ "sshd-keygen.service" ];
+    requires = [ "sshd-keygen.service" ];
     after = [ "sshd-keygen.service" ];
     serviceConfig = {
       Type = "oneshot";
@@ -81,7 +81,7 @@
       TTYPath = "/dev/ttyS0";
     };
     script = lib.concatMapStrings (key: ''
-      printf '\nssh-host-key: %s %s\n' ${config.networking.hostName} "$(cut -d' ' -f1,2 ${key.path}.pub)"
+      printf '\nssh-host-key: %s %s\n' ${lib.escapeShellArg config.networking.hostName} "$(cut -d' ' -f1,2 ${lib.escapeShellArg "${key.path}.pub"})"
     '') config.services.openssh.hostKeys;
   };
 
@@ -95,11 +95,15 @@
     partitionTableType = "efi";
     # 構成は flake で管理するため、/etc/nixos と channel を含めない。
     copyChannel = false;
-    # GCE の取り込み形式。https://cloud.google.com/compute/docs/import/import-existing-image
+    # GCE の取り込み形式（disk.raw は 1 GiB の整数倍）。https://docs.cloud.google.com/compute/docs/import/import-existing-image
     postVM = ''
       cd "$out"
       mv "$diskImage" disk.raw
-      ${pkgs.gnutar}/bin/tar --format=oldgnu -Sc disk.raw | ${pkgs.gzip}/bin/gzip -6 >${config.networking.hostName}.raw.tar.gz
+      gib=$((1024 * 1024 * 1024))
+      size="$(${pkgs.coreutils}/bin/stat -c %s disk.raw)"
+      ${pkgs.coreutils}/bin/truncate -s $(( (size + gib - 1) / gib * gib )) disk.raw
+      ${pkgs.gptfdisk}/bin/sgdisk -e disk.raw
+      ${pkgs.gnutar}/bin/tar --format=oldgnu -Sc disk.raw | ${pkgs.gzip}/bin/gzip -6 >${lib.escapeShellArg "${config.networking.hostName}.raw.tar.gz"}
       rm disk.raw
     '';
   };

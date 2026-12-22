@@ -42,6 +42,9 @@ log "イメージをビルドする"
 image_dir="$(nix build --no-link --print-out-paths "$src#packages.x86_64-linux.gce-image")"
 tar -C "$vm" -xzf "$image_dir/$host.raw.tar.gz"
 log "イメージ: $(du -h "$image_dir/$host.raw.tar.gz" | cut -f1)（圧縮後）、$(du -h --apparent-size "$vm/disk.raw" | cut -f1)（展開後）"
+raw_size="$(stat -c %s "$vm/disk.raw")"
+test "$raw_size" -gt 0
+test "$((raw_size % (1024 * 1024 * 1024)))" -eq 0
 qemu-img resize -q -f raw "$vm/disk.raw" 10G
 cp "$OVMF_FD/OVMF_VARS.fd" "$vm/vars.fd"
 chmod u+w "$vm/vars.fd"
