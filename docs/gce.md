@@ -59,10 +59,11 @@ gcloud storage buckets create gs://<バケット名> --location=us-west1 --unifo
 gcloud storage cp result/agentbox-x86-64-gce.raw.tar.gz gs://<バケット名>/
 gcloud compute images create <イメージ名> \
   --source-uri=gs://<バケット名>/agentbox-x86-64-gce.raw.tar.gz \
+  --storage-location=us-west1 \
   --guest-os-features=UEFI_COMPATIBLE
 ```
 
-取り込み後はバケットを削除してよい。
+取り込み後はバケットを削除してよい。インスタンス作成後はカスタムイメージも削除できる（保管には無料枠外の費用がかかる）。
 
 ### 3. インスタンスを作る
 
@@ -73,6 +74,7 @@ gcloud compute instances create agentbox-x86-64-gce \
   --image=<イメージ名> \
   --boot-disk-type=pd-standard \
   --boot-disk-size=30GB \
+  --no-shielded-secure-boot \
   --no-service-account --no-scopes
 ```
 
@@ -93,17 +95,19 @@ gcloud compute firewall-rules update default-allow-ssh --source-ranges=<接続�
 gcloud compute instances get-serial-port-output agentbox-x86-64-gce --zone=us-west1-b |
   grep -ao 'ssh-host-key: .*' | tail -n1 | tr -d '\r' | cut -d' ' -f2- \
   >hosts/agentbox-x86-64-gce/ssh_known_hosts
+grep -q '^agentbox-x86-64-gce ssh-ed25519 ' hosts/agentbox-x86-64-gce/ssh_known_hosts
 git add hosts/agentbox-x86-64-gce/ssh_known_hosts
 ```
 
-インスタンスを作り直したら記録し直す。
+起動直後でまだ出力されていなければ `grep -q` が失敗するため、少し待って再実行する。インスタンスを作り直したら記録し直す。
 
 ### 5. 接続する
 
 ```bash
 address="$(gcloud compute instances describe agentbox-x86-64-gce --zone=us-west1-b \
   --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
-ssh -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts \
+ssh -i ~/.ssh/id_ed25519_remote -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+  -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts \
   -o HostKeyAlias=agentbox-x86-64-gce user@"$address"
 ```
 
@@ -112,7 +116,7 @@ ssh -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts \
 メモリが 1 GB のため、評価とビルドはメイン PC で行い、閉包だけを転送する。
 
 ```bash
-NIX_SSHOPTS="-o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts -o HostKeyAlias=agentbox-x86-64-gce" \
+NIX_SSHOPTS="-i $HOME/.ssh/id_ed25519_remote -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts -o HostKeyAlias=agentbox-x86-64-gce" \
   nixos-rebuild switch --flake .#agentbox-x86-64-gce --target-host root@"$address"
 ```
 

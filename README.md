@@ -57,6 +57,7 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 | `e14` | ThinkPad E14 Gen 5 | Secure Boot + TPM2、Goodix 指紋認証、電源管理 |
 | `agentbox-x86-64-pc` | 汎用 UEFI 機（小型 PC） | エージェント常駐用、画面なし、リモート導入、Secure Boot + TPM2 |
 | `agentbox-aarch64-rpi5` | Raspberry Pi 5 | エージェント常駐用、画面なし、リモート導入、起動ごとに initrd の SSH で LUKS を解除 |
+| `agentbox-x86-64-gce` | GCE インスタンス（e2-micro） | エージェント常駐用、カスタムイメージ導入、公開鍵専用 SSH（メタデータ鍵配布・ゲストエージェントなし） |
 
 ## ディレクトリ概要
 
@@ -64,7 +65,7 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 |---|---|
 | `flake.nix` / `flake.lock` | Flake 入力の rev 固定、`nixosConfigurations`・`devShells`・`checks`・`apps` の定義 |
 | `hosts/<host>/` | ホスト固有のモジュール選択（`imports`）、`hostName`、LUKS / マウント、`hardware-configuration.nix` |
-| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`installer`・`remote-host`） |
+| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`installer`・`remote-host`・`gce`） |
 | `modules/common/` | NixOS / Home Manager 共通定義（`telemetry.nix`・`ssh-keys.nix`） |
 | `modules/disko/` | リモート導入するホストのディスク構成（LUKS2 + btrfs） |
 | `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、GNOME `dconf`・拡張） |
@@ -74,6 +75,7 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 | `pkgs/provision/` | リモート導入（`nix run .#provision`）と起動時の LUKS 解除（`nix run .#unlock`） |
 | `tests/e2e.nix` | QEMU 2 VM による E2E テスト |
 | `tests/provision/` | リモート導入の VM 通し検証（`nix run .#test-provision`） |
+| `tests/gce/` | GCE 用イメージの VM 起動検証（`nix run .#test-gce-image`） |
 | `.github/workflows/` | CI（`check.yml`: 構成評価・lint・gitleaks、`e2e.yml`: VM E2E テスト） |
 | `docs/` | アーキテクチャ仕様・各種手順書 |
 
@@ -82,6 +84,7 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 - [docs/index.md](docs/index.md) — アーキテクチャ・モジュール仕様・セキュリティ設計・流用ガイド（GitHub Pages: `https://sabas0ba.github.io/nixos-config/`）
 - [docs/setup.md](docs/setup.md) — 新規ホスト導入・ディスク初期化・Secure Boot / TPM2・オンデマンド SSH / RDP
 - [docs/remote-setup.md](docs/remote-setup.md) — 画面を接続しない機器（`agentbox-*`）へのリモート導入と起動時の LUKS 解除
+- [docs/gce.md](docs/gce.md) — GCE の VM（`agentbox-x86-64-gce`）への導入と更新
 - [docs/gaming.md](docs/gaming.md) — Flatpak による Steam・VRChat・WiVRn の隔離構成と運用
 - [docs/vm.md](docs/vm.md) — VM・コンテナによる手元検証の手順と再現範囲
 - [AGENTS.md](AGENTS.md) — coding agent 向けの作業規約
