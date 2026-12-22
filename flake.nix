@@ -60,6 +60,7 @@
       telemetry = import ./modules/common/telemetry.nix;
       provisionTools = pkgs.callPackage ./pkgs/provision { };
       provisionTest = pkgs.callPackage ./tests/provision { };
+      gceTest = pkgs.callPackage ./tests/gce { };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
       claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
@@ -143,6 +144,12 @@
             disko.nixosModules.disko
           ];
         };
+
+      # エージェント常駐用の GCE インスタンス。イメージ（system.build.gceImage）で導入する。
+      agentboxX86_64Gce = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = commonModules ++ [ ./hosts/agentbox-x86-64-gce ];
+      };
 
       # agentbox-aarch64-rpi5 の導入手順を aarch64 の UEFI VM で検証する構成（tests/provision）。
       agentboxAarch64Vm = nixpkgs.lib.nixosSystem {
@@ -240,6 +247,7 @@
         o25l = mkHost "o25l";
         agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
         agentbox-aarch64-rpi5 = mkPiHost "agentbox-aarch64-rpi5";
+        agentbox-x86-64-gce = agentboxX86_64Gce;
         # 検証専用。
         agentbox-aarch64-vm = agentboxAarch64Vm;
       };
@@ -251,6 +259,8 @@
         inherit (provisionTools) provision unlock;
         # x86_64 機向けの導入用起動媒体。
         installer-iso = installerIso.config.system.build.isoImage;
+        # agentbox-x86-64-gce の取り込み用イメージ（docs/gce.md）。
+        gce-image = agentboxX86_64Gce.config.system.build.gceImage;
         antigravity-cli = antigravityCli;
         claude-code = claudeCode;
         inherit (unfreePkgs) codex google-chrome vim;
@@ -294,6 +304,12 @@
           type = "app";
           program = nixpkgs.lib.getExe provisionTest;
           inherit (provisionTest) meta;
+        };
+        # GCE 用イメージの起動検証（1 GiB メモリの VM）。
+        test-gce-image = {
+          type = "app";
+          program = nixpkgs.lib.getExe gceTest;
+          inherit (gceTest) meta;
         };
       };
 
@@ -347,9 +363,10 @@
           printf '%s\n' ${nixpkgs.lib.escapeShellArg (builtins.unsafeDiscardStringContext minimalHost.config.system.build.toplevel.drvPath)} > "$out"
         '';
 
-        # 導入用スクリプトのビルド（bash -n と shellcheck）。
+        # 導入・検証用スクリプトのビルド（bash -n と shellcheck）。
         inherit (provisionTools) provision unlock;
         test-provision = provisionTest;
+        test-gce-image = gceTest;
 
         # packages.aarch64-linux は実行システム以外のため flake check の対象外となる。
         # 各属性の drvPath を評価し、評価エラーと assertions を検出する（ビルドはしない）。

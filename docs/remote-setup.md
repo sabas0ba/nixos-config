@@ -14,7 +14,8 @@ LAN 越しに NixOS を導入する。x86_64 の小型 PC と Raspberry Pi 5 は
 ## 対象ホストと構成
 
 ホスト名は `agentbox-<アーキテクチャ>-<機種>`。アーキテクチャは nixpkgs の system 名で、`_` は `-` にする
-（`x86-64`、`aarch64`）。機種は汎用 UEFI 機が `pc`、Raspberry Pi 5 が `rpi5`。
+（`x86-64`、`aarch64`）。機種は汎用 UEFI 機が `pc`、Raspberry Pi 5 が `rpi5`、GCE の VM が `gce`。
+GCE の VM（`agentbox-x86-64-gce`）はイメージで導入する（[gce.md](gce.md)）。
 
 | ホスト | 機種 | 起動方式 | LUKS の解除 |
 |---|---|---|---|
