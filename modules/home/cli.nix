@@ -204,6 +204,9 @@
     pciutils
     usbutils
 
+    # Android 実機デバッグ（ADB / Fastboot。USB 権限は systemd の 70-uaccess.rules が付与）
+    android-tools
+
     # UART / シリアルコンソール（一般ユーザでの接続には dialout グループが必要）
     tio
     picocom
