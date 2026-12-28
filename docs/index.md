@@ -10,6 +10,7 @@
 | [gaming.md](gaming.md) | Flatpak によるゲーム環境（Steam・VRChat・WiVRn）の隔離仕様と運用手順 |
 | [remote-setup.md](remote-setup.md) | 画面を接続しない機器（x86_64 小型 PC・Raspberry Pi 5）へのリモート導入と起動時の LUKS 解除 |
 | [gce.md](gce.md) | GCE の VM（`agentbox-x86-64-gce`）への導入と更新 |
+| [yubikey-vault.md](yubikey-vault.md) | YubiKey（`age-plugin-yubikey`）による任意データ・SOPS ファイルの暗号化・復旧・鍵ローテーション |
 | [vm.md](vm.md) | 実機適用前のホスト VM・ユーザ環境コンテナによる手元検証 |
 
 ## 全体アーキテクチャ
@@ -106,6 +107,8 @@ flowchart LR
 | `hosts/<host>/hardware-configuration.nix` | `nixos-generate-config` の生成物（整形・静的解析の対象外） | 実機生成物をそのまま配置し、手動編集しない |
 | `modules/common/telemetry.nix` | telemetry 無効化の環境変数一覧（SSOT） | NixOS 側と Home Manager 側の双方から参照する |
 | `modules/common/ssh-keys.nix` | リモート接続用の公開鍵一覧 | 自身の公開鍵へ差し替える |
+| `modules/common/yubikey-recipients.nix` | YubiKey PIV（`age-plugin-yubikey`）の公開鍵（recipient）一覧 | [yubikey-vault.md](yubikey-vault.md) を参照し自身の公開鍵を設定する |
+| `pkgs/yk-vault/`・`tests/yk-vault/` | YubiKey による一括アーカイブ・単一ファイル・SOPS 暗号化/復旧 CLI（`yk-vault` / `nix run .#yk-vault`）と自動テスト | [yubikey-vault.md](yubikey-vault.md) を参照 |
 | `modules/disko/` | リモート導入ホストのディスク構成（disko） | 導入先ディスクは `agentDisk.device` で指定する |
 | `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`remote-host`・`firmware-boot-partition`・`gce`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`・拡張） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
