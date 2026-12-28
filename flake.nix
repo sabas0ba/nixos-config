@@ -59,6 +59,7 @@
 
       telemetry = import ./modules/common/telemetry.nix;
       provisionTools = pkgs.callPackage ./pkgs/provision { };
+      vmScreenshot = pkgs.callPackage ./pkgs/vm-screenshot { };
       provisionTest = pkgs.callPackage ./tests/provision { };
       gceTest = pkgs.callPackage ./tests/gce { };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
@@ -210,8 +211,9 @@
                 fi
               fi
               mkdir -p "$(dirname "$NIX_DISK_IMAGE")"
+              qmp_sock="''${VM_QMP_SOCKET:-$(dirname "$NIX_DISK_IMAGE")/${host}.qmp}"
               export NIX_DISK_IMAGE
-              exec ${vm}/bin/run-${host}-vm "$@"
+              exec ${vm}/bin/run-${host}-vm -qmp "unix:$qmp_sock,server=on,wait=off" "$@"
             '';
           };
         in
@@ -267,6 +269,9 @@
         vm-e2e = import ./tests/e2e.nix {
           inherit pkgs home-manager;
         };
+        vm-desktop-e2e = import ./tests/desktop-e2e.nix {
+          inherit pkgs home-manager;
+        };
         # home/user.nix のユーザ環境を試す OCI イメージ（container/image.nix）。
         # `./result | docker load` で読み込む。
         container-home = import ./container/image.nix {
@@ -288,6 +293,12 @@
         vm-e14 = mkVmApp "e14";
         vm-gmp2 = mkVmApp "gmp2";
         vm-o25l = mkVmApp "o25l";
+        # nix run .#vm-screenshot -- <host> [output.png]
+        vm-screenshot = {
+          type = "app";
+          program = nixpkgs.lib.getExe vmScreenshot;
+          inherit (vmScreenshot) meta;
+        };
         # nix run .#provision -- <host> <address>
         provision = {
           type = "app";
@@ -365,6 +376,7 @@
 
         # 導入・検証用スクリプトのビルド（bash -n と shellcheck）。
         inherit (provisionTools) provision unlock;
+        vm-screenshot = vmScreenshot;
         test-provision = provisionTest;
         test-gce-image = gceTest;
 
