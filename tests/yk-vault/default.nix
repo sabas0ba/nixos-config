@@ -1,7 +1,9 @@
 # yk-vault の暗号化・予備鍵復旧・SOPS 連携・鍵ローテーション検証（nix flake check）。
-# 実機 YubiKey の代わりにビルド内で一時生成した age 鍵ペア 3 本（主系・予備・更新後）を用い、
-# 秘密鍵文字列をリポジトリ内に一切置かずに全サブコマンドの往復動作を検証する。
+# 1. modules/common/yubikey-recipients.nix に登録された公開鍵が age で有効な recipient として受理されることを検証する。
+# 2. 実機 YubiKey の代わりにビルド内で一時生成した age 鍵ペア 3 本（主系・予備・更新後）を用い、
+#    秘密鍵文字列をリポジトリ内に一切置かずに全サブコマンドの往復動作を検証する。
 {
+  lib,
   runCommand,
   age,
   coreutils,
@@ -9,6 +11,10 @@
   gnugrep,
   ykVault,
 }:
+let
+  configuredRecipients = import ../../modules/common/yubikey-recipients.nix;
+  ykVaultEmpty = ykVault.override { defaultRecipients = [ ]; };
+in
 runCommand "check-yk-vault"
   {
     nativeBuildInputs = [
@@ -16,7 +22,7 @@ runCommand "check-yk-vault"
       coreutils
       diffutils
       gnugrep
-      ykVault
+      ykVaultEmpty
     ];
   }
   ''
@@ -27,6 +33,14 @@ runCommand "check-yk-vault"
     export XDG_RUNTIME_DIR="$TMPDIR/runtime"
     mkdir -p "$XDG_CONFIG_HOME/yk-vault" "$XDG_RUNTIME_DIR"
     chmod 700 "$XDG_RUNTIME_DIR"
+
+    # --- 0. リポジトリ登録済み recipient（modules/common/yubikey-recipients.nix）の妥当性検証 ---
+    configured_count=${toString (builtins.length configuredRecipients)}
+    if [ "$configured_count" -gt 0 ]; then
+      test "$(${lib.getExe ykVault} recipients | wc -l)" -eq "$configured_count"
+      printf 'configured-recipient-probe\n' | ${lib.getExe ykVault} encrypt -o "$TMPDIR/configured-probe.age" -
+      test -s "$TMPDIR/configured-probe.age"
+    fi
 
     # --- 1. recipient 未設定時は明確に失敗すること ---
     if yk-vault recipients >/dev/null 2>&1; then
