@@ -38,6 +38,7 @@ modules/nixos/virtualisation.nix Docker・Podman・QEMU/KVM・libvirt + virt-man
 modules/home/agents/             coding agent の共通規約、Claude Code 設定、telemetry 無効化
 modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアルコンソール関連
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
+modules/home/neovim/             Neovim・Treesitter・LSP・formatter・linter の宣言的設定
 modules/home/orca/               Orca の初期設定（初回起動前に一度だけ配置、以後は Orca 側で管理）
 modules/home/stacks/             用途別ソフトウェアスタック（browser・communication・dev・remote・3dp・vrcdev、および既定無効の media、個別に切替可能）
 home/user.nix                    home-manager の構成

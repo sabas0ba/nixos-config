@@ -10,9 +10,9 @@
       ];
     };
 
+    # 既定エディタ（EDITOR）は modules/home/neovim で設定し、vim は軽量フォールバックとして残す。
     vim = {
       enable = true;
-      defaultEditor = true;
       settings = {
         number = true;
         expandtab = true;
