@@ -109,6 +109,7 @@ flowchart LR
 | `modules/common/ssh-keys.nix` | リモート接続用の公開鍵一覧 | 自身の公開鍵へ差し替える |
 | `modules/common/yubikey-recipients.nix` | YubiKey PIV（`age-plugin-yubikey`）の公開鍵（recipient）一覧 | [yubikey-vault.md](yubikey-vault.md) を参照し自身の公開鍵を設定する |
 | `pkgs/yk-vault/`・`tests/yk-vault/` | YubiKey による一括アーカイブ・単一ファイル・SOPS 暗号化/復旧 CLI（`yk-vault` / `nix run .#yk-vault`）と自動テスト | [yubikey-vault.md](yubikey-vault.md) を参照 |
+| `pkgs/env-help/`・`tests/env-help/` | 本環境の独自コマンド・運用操作・Flake ターゲットの一覧表示 CLI（`env-help` / `nix run .#help`）と `apps` 同期テスト | そのまま流用可能 |
 | `modules/disko/` | リモート導入ホストのディスク構成（disko） | 導入先ディスクは `agentDisk.device` で指定する |
 | `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`remote-host`・`firmware-boot-partition`・`gce`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`・拡張） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |

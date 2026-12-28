@@ -49,6 +49,7 @@ pkgs/provision/                  nix run .#provision（リモート導入）・n
 pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
+pkgs/env-help/                   nix run .#help・env-help（本環境の運用コマンド・Flake ターゲット一覧）
 pkgs/libfprint-mafp8800.nix      Microarray MAFP8800（SPI 指紋センサ）対応を追加した libfprint（MR !580 固定）
 pkgs/orca.nix                    Orca（v1.4.290、stablyai/orca の agent 並行運用 IDE）の digest 固定 deb パッケージ
 pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケージ
@@ -57,6 +58,7 @@ pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケ
 pkgs/yk-vault/                   nix run .#yk-vault・yk-vault（YubiKey による任意データ・SOPS 暗号化/復旧）
 tests/desktop-e2e.nix            GNOME デスクトップ VM E2E テストとスクリーンショット出力
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
+tests/env-help/                  env-help の出力と flake apps 同期テスト
 tests/provision/                 nix run .#test-provision（リモート導入の VM 通し検証、Secure Boot・TPM2）
 tests/gce/                       nix run .#test-gce-image（GCE 用イメージの VM 起動検証）
 tests/yk-vault/                  yk-vault の暗号化・予備鍵復旧・鍵ローテーション自動テスト

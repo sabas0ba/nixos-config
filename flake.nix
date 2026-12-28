@@ -64,6 +64,11 @@
       gceTest = pkgs.callPackage ./tests/gce { };
       ykVault = pkgs.callPackage ./pkgs/yk-vault { };
       ykVaultTest = pkgs.callPackage ./tests/yk-vault { inherit ykVault; };
+      envHelp = pkgs.callPackage ./pkgs/env-help { };
+      envHelpTest = pkgs.callPackage ./tests/env-help {
+        inherit envHelp;
+        appNames = builtins.attrNames self.apps.${system};
+      };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
       claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
@@ -262,6 +267,7 @@
       packages.${system} = {
         inherit (provisionTools) provision unlock;
         yk-vault = ykVault;
+        env-help = envHelp;
         # x86_64 機向けの導入用起動媒体。
         installer-iso = installerIso.config.system.build.isoImage;
         # agentbox-x86-64-gce の取り込み用イメージ（docs/gce.md）。
@@ -318,6 +324,11 @@
           program = nixpkgs.lib.getExe ykVault;
           inherit (ykVault) meta;
         };
+        help = {
+          type = "app";
+          program = nixpkgs.lib.getExe envHelp;
+          inherit (envHelp) meta;
+        };
         # 導入の通し検証（Secure Boot・TPM2 付き VM）。
         test-provision = {
           type = "app";
@@ -362,6 +373,7 @@
             pkgs.git
             pkgs.gh
             ykVault
+            envHelp
           ];
           env = telemetry;
         };
@@ -388,6 +400,8 @@
         vm-screenshot = vmScreenshot;
         yk-vault = ykVault;
         test-yk-vault = ykVaultTest;
+        env-help = envHelp;
+        test-env-help = envHelpTest;
         test-provision = provisionTest;
         test-gce-image = gceTest;
 
