@@ -211,5 +211,15 @@
     tio
     picocom
     minicom
+
+    # YubiKey PIV（age-plugin-yubikey）による暗号化・復旧・SOPS 管理（docs/yubikey-vault.md）
+    (callPackage ../../pkgs/yk-vault { })
+    age
+    age-plugin-yubikey
+    sops
+    yubikey-manager
+
+    # 本環境で利用できる独自コマンド・運用操作の一覧表示（nix run .#help）
+    (callPackage ../../pkgs/env-help { })
   ];
 }

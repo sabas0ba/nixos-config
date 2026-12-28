@@ -19,6 +19,7 @@ hosts/<host>/default.nix         imports の選択、hostName、stateVersion、L
 hosts/<host>/hardware-configuration.nix
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
 modules/common/ssh-keys.nix      リモート接続用の公開鍵一覧（ssh.nix・installer.nix・remote-host.nix が参照）
+modules/common/yubikey-recipients.nix YubiKey PIV（age-plugin-yubikey）の公開鍵（recipient）一覧
 modules/disko/luks-btrfs.nix     リモート導入ホストのディスク構成（起動パーティション + LUKS + btrfs、disko）
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）
 modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の環境変数、VS Code・Chrome の管理ポリシー、ホスト単位の除外 option telemetry.excludeVariables。base.nix が imports）
@@ -48,21 +49,26 @@ pkgs/provision/                  nix run .#provision（リモート導入）・n
 pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
 pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
 pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
+pkgs/env-help/                   nix run .#help・env-help（本環境の運用コマンド・Flake ターゲット一覧）
 pkgs/libfprint-mafp8800.nix      Microarray MAFP8800（SPI 指紋センサ）対応を追加した libfprint（MR !580 固定）
 pkgs/orca.nix                    Orca（v1.4.290、stablyai/orca の agent 並行運用 IDE）の digest 固定 deb パッケージ
 pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケージ
 pkgs/vm-screenshot/              nix run .#vm-screenshot（ホスト VM のデスクトップ画面撮影）
 pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケージ
+pkgs/yk-vault/                   nix run .#yk-vault・yk-vault（YubiKey による任意データ・SOPS 暗号化/復旧）
 tests/desktop-e2e.nix            GNOME デスクトップ VM E2E テストとスクリーンショット出力
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
+tests/env-help/                  env-help の出力と flake apps 同期テスト
 tests/provision/                 nix run .#test-provision（リモート導入の VM 通し検証、Secure Boot・TPM2）
 tests/gce/                       nix run .#test-gce-image（GCE 用イメージの VM 起動検証）
+tests/yk-vault/                  yk-vault の暗号化・予備鍵復旧・鍵ローテーション自動テスト
 docs/index.md                    アーキテクチャ図解・仕様・流用ガイド（GitHub Pages トップ）
 docs/setup.md                    ディスク初期化・Secure Boot / TPM2 導入および復旧手順
 docs/remote-setup.md             画面を接続しない機器（agentbox-x86-64-pc・agentbox-aarch64-rpi5）へのリモート導入手順
 docs/gce.md                      GCE の VM（agentbox-x86-64-gce）への導入と更新
 docs/gaming.md                   ゲーム環境（専用ユーザ・Steam・VRChat・WiVRn）の隔離方針と運用手順
 docs/vm.md                       VM・コンテナによる手元検証の手順と再現範囲
+docs/yubikey-vault.md            YubiKey（yk-vault / SOPS）の初期設定・暗号化・復旧・鍵ローテーション手順
 container/                       home/user.nix を検証する OCI イメージ（home-manager standalone）
 .work/                           作業用の一時ファイル置き場（git ignore 対象）
 ```

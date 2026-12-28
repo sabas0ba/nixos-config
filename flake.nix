@@ -62,6 +62,13 @@
       vmScreenshot = pkgs.callPackage ./pkgs/vm-screenshot { };
       provisionTest = pkgs.callPackage ./tests/provision { };
       gceTest = pkgs.callPackage ./tests/gce { };
+      ykVault = pkgs.callPackage ./pkgs/yk-vault { };
+      ykVaultTest = pkgs.callPackage ./tests/yk-vault { inherit ykVault; };
+      envHelp = pkgs.callPackage ./pkgs/env-help { };
+      envHelpTest = pkgs.callPackage ./tests/env-help {
+        inherit envHelp;
+        appNames = builtins.attrNames self.apps.${system};
+      };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
       claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
@@ -259,6 +266,8 @@
       # vm-e2e は手元・CI から `nix build -L '.#vm-e2e'` で実行する VM E2E テスト。
       packages.${system} = {
         inherit (provisionTools) provision unlock;
+        yk-vault = ykVault;
+        env-help = envHelp;
         # x86_64 機向けの導入用起動媒体。
         installer-iso = installerIso.config.system.build.isoImage;
         # agentbox-x86-64-gce の取り込み用イメージ（docs/gce.md）。
@@ -310,6 +319,16 @@
           program = nixpkgs.lib.getExe provisionTools.unlock;
           inherit (provisionTools.unlock) meta;
         };
+        yk-vault = {
+          type = "app";
+          program = nixpkgs.lib.getExe ykVault;
+          inherit (ykVault) meta;
+        };
+        help = {
+          type = "app";
+          program = nixpkgs.lib.getExe envHelp;
+          inherit (envHelp) meta;
+        };
         # 導入の通し検証（Secure Boot・TPM2 付き VM）。
         test-provision = {
           type = "app";
@@ -353,6 +372,8 @@
             unfreePkgs.vim
             pkgs.git
             pkgs.gh
+            ykVault
+            envHelp
           ];
           env = telemetry;
         };
@@ -374,9 +395,13 @@
           printf '%s\n' ${nixpkgs.lib.escapeShellArg (builtins.unsafeDiscardStringContext minimalHost.config.system.build.toplevel.drvPath)} > "$out"
         '';
 
-        # 導入・検証用スクリプトのビルド（bash -n と shellcheck）。
+        # 導入・検証用スクリプトのビルド（bash -n と shellcheck）および単体テスト。
         inherit (provisionTools) provision unlock;
         vm-screenshot = vmScreenshot;
+        yk-vault = ykVault;
+        test-yk-vault = ykVaultTest;
+        env-help = envHelp;
+        test-env-help = envHelpTest;
         test-provision = provisionTest;
         test-gce-image = gceTest;
 

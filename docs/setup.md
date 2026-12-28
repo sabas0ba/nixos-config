@@ -28,7 +28,7 @@ cd ~/repos/nixos-config
 nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 ```
 
-`agy`・`claude`・`codex`・`google-chrome-stable`・`vim`・`git`・`gh`・検証ツール一式が `PATH` に入り、`modules/common/telemetry.nix` の環境変数も設定される。単一ツールのみ起動する場合は `nix --extra-experimental-features 'nix-command flakes' run .#<package>`（`antigravity-cli`・`claude-code`・`codex`・`google-chrome`・`vim`）を使う。
+`agy`・`claude`・`codex`・`google-chrome-stable`・`vim`・`git`・`gh`・`yk-vault`・`env-help`・検証ツール一式が `PATH` に入り、`modules/common/telemetry.nix` の環境変数も設定される。単一ツールのみ起動する場合は `nix --extra-experimental-features 'nix-command flakes' run .#<name>`（`help`・`yk-vault`・`antigravity-cli`・`claude-code`・`codex`・`google-chrome`・`vim`）を使う。
 
 ### 3. ホスト定義を追加する（既存ホストなら手順 4 へ）
 
