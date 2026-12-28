@@ -31,12 +31,29 @@ in
 
     # パスワードをリポジトリに置かないため、VM ではログイン操作を省略する。
     # 主ユーザに GNOME とシリアルコンソールで自動ログインする。
+    # 初回起動ウィザード（gnome-initial-setup）はデスクトップ確認や自動撮影を遮るため抑止する。
     services = {
       displayManager.autoLogin = {
         enable = true;
         user = "user";
       };
       getty.autologinUser = "user";
+      gnome.gnome-initial-setup.enable = mkVMOverride false;
+    };
+
+    # vm-screenshot 等の自動検証ツールが SHARED_DIR に vm-hook を置いた場合のみ実行する。
+    # 通常の対話起動（nix run .#vm-<host>）ではファイルが存在しないためスキップされる。
+    systemd.services.vm-shared-hook = {
+      description = "Run optional VM automation hook from /tmp/shared";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "multi-user.target" ];
+      unitConfig.ConditionPathIsExecutable = "/tmp/shared/vm-hook";
+      path = [ "/run/current-system/sw" ];
+      serviceConfig = {
+        Type = "simple";
+        User = "user";
+        ExecStart = "/tmp/shared/vm-hook";
+      };
     };
     # 同じ理由で VM の主ユーザにはパスワードが無く sudo を使えない。オンデマンド sshd の
     # 起動（`sudo systemctl start sshd`）等を VM 内で確かめられるよう、wheel の sudo を

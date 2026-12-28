@@ -51,7 +51,9 @@ pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケー�
 pkgs/libfprint-mafp8800.nix      Microarray MAFP8800（SPI 指紋センサ）対応を追加した libfprint（MR !580 固定）
 pkgs/orca.nix                    Orca（v1.4.290、stablyai/orca の agent 並行運用 IDE）の digest 固定 deb パッケージ
 pkgs/starship.nix                Starship（v1.28.0）の digest 固定パッケージ
+pkgs/vm-screenshot/              nix run .#vm-screenshot（ホスト VM のデスクトップ画面撮影）
 pkgs/vscode.nix                  VS Code（v1.147.0）の digest 固定パッケージ
+tests/desktop-e2e.nix            GNOME デスクトップ VM E2E テストとスクリーンショット出力
 tests/e2e.nix                    NixOS VM E2E テスト（オンデマンド SSH・FW・mDNS・Starship 等）
 tests/provision/                 nix run .#test-provision（リモート導入の VM 通し検証、Secure Boot・TPM2）
 tests/gce/                       nix run .#test-gce-image（GCE 用イメージの VM 起動検証）

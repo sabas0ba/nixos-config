@@ -23,7 +23,9 @@
 
     # アプリ本体は用途別に modules/home/stacks/ へ分割して管理する。
     # ここでは下の GNOME dconf 設定と対になる拡張のみを直接配置する。
+    # system-monitor はポータル配布 zip ではなく GNOME 公式ソース配布の gnome-shell-extensions から取る。
     packages = with pkgs; [
+      gnome-shell-extensions
       gnomeExtensions.dash-to-dock
       gnomeExtensions.tiling-assistant
     ];
@@ -158,6 +160,7 @@
       disable-user-extensions = false;
       enabled-extensions = [
         "dash-to-dock@micxgx.gmail.com"
+        "system-monitor@gnome-shell-extensions.gcampax.github.com"
         "tiling-assistant@leleat-on-github"
       ];
     };
@@ -177,6 +180,15 @@
       dock-position = "BOTTOM";
       extend-height = true;
       show-apps-at-top = true;
+    };
+
+    # トップバー右上に CPU とメモリの使用率（%）のみを表示する（既定ではスワップ・通信量も有効）。
+    "org/gnome/shell/extensions/system-monitor" = {
+      show-cpu = true;
+      show-download = false;
+      show-memory = true;
+      show-swap = false;
+      show-upload = false;
     };
 
     # dynamic-keybinding-behavior = 3 は Tiling State (Windows)。
