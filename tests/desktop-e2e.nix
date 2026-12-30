@@ -104,6 +104,35 @@ pkgs.testers.runNixOSTest {
     sources = run_user("gsettings get org.gnome.desktop.input-sources sources").strip()
     assert "mozc-on" in sources, f"unexpected input sources: {sources}"
 
+    # オンデマンド GNOME Remote Desktop:
+    # 1. システム側（Remote Login）は停止しており、FW にポート 3389 の許可ルールがないこと。
+    desktop.fail("systemctl is-active --quiet gnome-remote-desktop.service")
+    fw_v4 = desktop.succeed("iptables -S")
+    fw_v6 = desktop.succeed("ip6tables -S")
+    assert "3389" not in fw_v4, f"unexpected IPv4 port 3389 rule: {fw_v4}"
+    assert "3389" not in fw_v6, f"unexpected IPv6 port 3389 rule: {fw_v6}"
+
+    # 2. ログイン時リセットサービスが成功しており、Desktop Sharing が無効・3389 未待ち受けであること。
+    desktop.wait_until_succeeds(
+        f"su - user -c '{user_env} systemctl --user show -p Result --value gnome-remote-desktop-reset.service' </dev/null | grep -qx success",
+        timeout=30,
+    )
+    rdp_status_init = run_user("grdctl status")
+    assert "Status: disabled" in rdp_status_init, f"unexpected initial grdctl status: {rdp_status_init}"
+    assert run_user("dconf read /org/gnome/desktop/remote-desktop/rdp/enable").strip() == "false"
+    listening = desktop.succeed("ss -tln")
+    assert ":3389" not in listening, f"unexpected TCP 3389 listener: {listening}"
+
+    # 3. grdctl rdp enable で有効化でき、reset サービスの再実行で無効へ戻ること。
+    run_user("grdctl rdp enable")
+    rdp_status_on = run_user("grdctl status")
+    assert "Status: enabled" in rdp_status_on, f"unexpected enabled grdctl status: {rdp_status_on}"
+    assert run_user("dconf read /org/gnome/desktop/remote-desktop/rdp/enable").strip() == "true"
+    run_user("systemctl --user start gnome-remote-desktop-reset.service")
+    rdp_status_reset = run_user("grdctl status")
+    assert "Status: disabled" in rdp_status_reset, f"unexpected reset grdctl status: {rdp_status_reset}"
+    assert run_user("dconf read /org/gnome/desktop/remote-desktop/rdp/enable").strip() == "false"
+
     # 初回ログイン時の Welcome モーダル（gnome-tour 検出時に表示）を Esc で閉じ、
     # 続けて Super キー（meta_l）で Overview を閉じて通常デスクトップ画面を撮影する。
     time.sleep(3)
