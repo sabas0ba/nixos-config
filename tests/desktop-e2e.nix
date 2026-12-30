@@ -112,7 +112,7 @@ pkgs.testers.runNixOSTest {
     assert "3389" not in fw_v4, f"unexpected IPv4 port 3389 rule: {fw_v4}"
     assert "3389" not in fw_v6, f"unexpected IPv6 port 3389 rule: {fw_v6}"
 
-    # 2. ログイン時リセットサービスが成功しており、Desktop Sharing が無効・3389 未待ち受けであること。
+    # 2. ログイン時リセットサービスが成功しており、Desktop Sharing が無効・3389 未待ち受け・一時鍵未残存であること。
     desktop.wait_until_succeeds(
         f"su - user -c '{user_env} systemctl --user show -p Result --value gnome-remote-desktop-reset.service' </dev/null | grep -qx success",
         timeout=30,
@@ -122,16 +122,33 @@ pkgs.testers.runNixOSTest {
     assert run_user("dconf read /org/gnome/desktop/remote-desktop/rdp/enable").strip() == "false"
     listening = desktop.succeed("ss -tln")
     assert ":3389" not in listening, f"unexpected TCP 3389 listener: {listening}"
+    desktop.succeed("test ! -e /run/user/1000/gnome-remote-desktop")
 
-    # 3. grdctl rdp enable で有効化でき、reset サービスの再実行で無効へ戻ること。
-    run_user("grdctl rdp enable")
+    # 3. rdp-share on で一時 TLS 証明書・ワンタイム PW を生成して TCP 3389 が起動し、
+    #    reset サービス（rdp-share off）で無効化・認証情報消去・一時鍵削除・3389 閉鎖されること。
+    # autoLogin の VM では PAM によるキーリング自動解錠が行われないため、テスト専用にキーリングを解錠する。
+    desktop.succeed(
+        f"su - user -c 'export {user_env}; printf \"test\\n\" | gnome-keyring-daemon --replace --unlock --components=secrets' </dev/null",
+        timeout=30,
+    )
+
+    rdp_on_out = run_user("rdp-share on")
+    assert "ワンタイム PW:" in rdp_on_out, f"missing one-time password output: {rdp_on_out}"
+    key_mode = desktop.succeed("stat -c '%a' /run/user/1000/gnome-remote-desktop/rdp-tls.key").strip()
+    assert key_mode == "600", f"unexpected TLS key mode: {key_mode}"
     rdp_status_on = run_user("grdctl status")
     assert "Status: enabled" in rdp_status_on, f"unexpected enabled grdctl status: {rdp_status_on}"
-    assert run_user("dconf read /org/gnome/desktop/remote-desktop/rdp/enable").strip() == "true"
+    assert "View-only: no" in rdp_status_on, f"unexpected view-only state: {rdp_status_on}"
+    desktop.wait_until_succeeds("ss -tln | grep -q ':3389 '", timeout=15)
+
     run_user("systemctl --user start gnome-remote-desktop-reset.service")
     rdp_status_reset = run_user("grdctl status")
     assert "Status: disabled" in rdp_status_reset, f"unexpected reset grdctl status: {rdp_status_reset}"
+    assert "Username: (empty)" in rdp_status_reset, f"credentials not cleared: {rdp_status_reset}"
+    assert "Password: (empty)" in rdp_status_reset, f"credentials not cleared: {rdp_status_reset}"
     assert run_user("dconf read /org/gnome/desktop/remote-desktop/rdp/enable").strip() == "false"
+    desktop.succeed("test ! -e /run/user/1000/gnome-remote-desktop")
+    desktop.wait_until_fails("ss -tln | grep -q ':3389 '", timeout=15)
 
     # 初回ログイン時の Welcome モーダル（gnome-tour 検出時に表示）を Esc で閉じ、
     # 続けて Super キー（meta_l）で Overview を閉じて通常デスクトップ画面を撮影する。
