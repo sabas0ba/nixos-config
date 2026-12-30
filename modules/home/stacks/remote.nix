@@ -16,6 +16,7 @@
     home.packages = with pkgs; [
       openssh
       gnome-connections
+      remmina
       rsync
       sshfs
     ];
