@@ -48,6 +48,7 @@ flowchart TB
   subgraph NixOSMods["modules/nixos/（lib.mkDefault ベース）"]
     base["base.nix (+ telemetry.nix)"]
     ssh["ssh.nix"]
+    ts["tailscale.nix"]
     desktop["desktop/gnome.nix"]
     jp["japanese.nix"]
     sb["secureboot.nix"]
@@ -56,11 +57,11 @@ flowchart TB
     gaming["gaming.nix"]
   end
 
-  o25l --> base & ssh & desktop & jp & sb & virt & nv & gaming
-  e14 --> base & ssh & desktop & jp & sb & virt
-  gmp2 --> base & ssh & desktop & jp & sb & virt
-  minimal --> base & ssh
-  vme2e --> base & ssh
+  o25l --> base & ssh & ts & desktop & jp & sb & virt & nv & gaming
+  e14 --> base & ssh & ts & desktop & jp & sb & virt
+  gmp2 --> base & ssh & ts & desktop & jp & sb & virt
+  minimal --> base & ssh & ts
+  vme2e --> base & ssh & ts
 
   ssot["modules/common/telemetry.nix (SSOT)"]
   ssot -.-> base & devshell
@@ -111,7 +112,7 @@ flowchart LR
 | `pkgs/yk-vault/`・`tests/yk-vault/` | YubiKey による一括アーカイブ・単一ファイル・SOPS 暗号化/復旧 CLI（`yk-vault` / `nix run .#yk-vault`）と自動テスト | [yubikey-vault.md](yubikey-vault.md) を参照 |
 | `pkgs/env-help/`・`tests/env-help/` | 本環境の独自コマンド・運用操作・Flake ターゲットの一覧表示 CLI（`env-help` / `nix run .#help`）と `apps` 同期テスト | そのまま流用可能 |
 | `modules/disko/` | リモート導入ホストのディスク構成（disko） | 導入先ディスクは `agentDisk.device` で指定する |
-| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`virtualisation`・`vm-variant`・`remote-host`・`firmware-boot-partition`・`gce`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
+| `modules/nixos/` | OS モジュール群（`base`・`telemetry`・`desktop/gnome`・`gaming`・`japanese`・`nvidia`・`secureboot`・`ssh`・`tailscale`・`virtualisation`・`vm-variant`・`remote-host`・`firmware-boot-partition`・`gce`・`installer`） | 共通設定は `lib.mkDefault` で記述し、ホスト固有値を入れない |
 | `home/user.nix` | Home Manager ルート構成（Git / `gh` / SSH クライアント、グローバル `pre-commit` hook、GNOME `dconf`・拡張） | ユーザ名・Git identity・デスクトップ設定を自身の環境へ差し替える |
 | `modules/home/` | ユーザ領域モジュール（`agents/`・`cli.nix`・`mozc/`・`orca/`・`stacks/`） | `stacks.*` オプションで用途別に有効・無効を切り替える |
 | `pkgs/*.nix` | nixpkgs 未収録または収録版が古い公式配布物の SRI digest 固定パッケージ | 不要なアプリは削除し、追加時は公式配布物＋digest 固定とする |

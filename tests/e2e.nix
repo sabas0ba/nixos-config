@@ -1,8 +1,8 @@
 # ヘッドレス NixOS VM による E2E テスト（pkgs.testers.runNixOSTest）。
 #
 # 実機向け GUI・NVIDIA・Secure Boot を除外した server / client の 2 VM を起動し、
-# modules/nixos/base.nix・ssh.nix および Home Manager（cli.nix・agents）の
-# 実行時挙動（オンデマンド sshd + iptables 連動・firewall リロード耐性・
+# modules/nixos/base.nix・ssh.nix・tailscale.nix および Home Manager（cli.nix・agents）の
+# 実行時挙動（オンデマンド sshd + iptables 連動・firewall リロード耐性・Tailscale 露出最小設定・
 # Avahi mDNS・Starship プロンプト・権限境界・telemetry 設定）を検証する。
 {
   pkgs,
@@ -22,6 +22,7 @@ pkgs.testers.runNixOSTest {
       imports = [
         ../modules/nixos/base.nix
         ../modules/nixos/ssh.nix
+        ../modules/nixos/tailscale.nix
         home-manager.nixosModules.home-manager
       ];
 
@@ -181,5 +182,32 @@ pkgs.testers.runNixOSTest {
     assert orca_policy_stat == "0 644", f"unexpected Orca policy owner/mode: {orca_policy_stat}"
     orca_policy = json.loads(server.succeed(f"cat {orca_policy_path}"))
     assert orca_policy == {"disableTelemetry": True}, f"unexpected Orca policy: {orca_policy}"
+
+    # --- 7. Tailscale クライアントの露出最小・非転送・ログ抑止設定の確認 ---
+    server.wait_for_unit("tailscaled.service")
+    # tailscaled-set.service は RemainAfterExit なしの Type=oneshot のため Result=success で確認する。
+    ts_set_result = server.succeed("systemctl show -P Result tailscaled-set.service").strip()
+    assert ts_set_result == "success", f"tailscaled-set.service did not succeed: {ts_set_result}"
+
+    fw_v4_all = server.succeed("iptables -L nixos-fw -v -n")
+    fw_v6_all = server.succeed("ip6tables -L nixos-fw -v -n")
+    assert "41641" not in fw_v4_all, f"unexpected IPv4 UDP 41641 open rule: {fw_v4_all}"
+    assert "41641" not in fw_v6_all, f"unexpected IPv6 UDP 41641 open rule: {fw_v6_all}"
+    assert "tailscale0" not in fw_v4_all, f"tailscale0 must not be in trustedInterfaces: {fw_v4_all}"
+    assert "tailscale0" not in fw_v6_all, f"tailscale0 must not be in trustedInterfaces: {fw_v6_all}"
+
+    assert server.succeed("sysctl -n net.ipv4.conf.all.forwarding").strip() == "0"
+    assert server.succeed("sysctl -n net.ipv6.conf.all.forwarding").strip() == "0"
+
+    ts_env = server.succeed("systemctl show -p Environment tailscaled.service")
+    assert "TS_DISABLE_TAILDROP=true" in ts_env, f"Taildrop not disabled: {ts_env}"
+    assert "TS_NO_LOGS_NO_SUPPORT=true" in ts_env, f"Upstream logging not disabled: {ts_env}"
+
+    ts_prefs = json.loads(server.succeed("tailscale debug prefs"))
+    assert ts_prefs.get("RouteAll") is False, f"expected RouteAll=False: {ts_prefs}"
+    assert ts_prefs.get("RunSSH") is False, f"expected RunSSH=False: {ts_prefs}"
+
+    nm_conf = server.succeed("cat /etc/NetworkManager/NetworkManager.conf")
+    assert "interface-name:tailscale0" in nm_conf, f"tailscale0 missing from NetworkManager unmanaged: {nm_conf}"
   '';
 }

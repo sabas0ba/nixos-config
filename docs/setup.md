@@ -7,6 +7,7 @@
 - [データ用ディスクの初期化（o25l）](#データ用ディスクの初期化o25l)
 - [Secure Boot と TPM2 自動解除](#secure-boot-と-tpm2-自動解除)
 - [ホスト間リモート接続（オンデマンド SSH・ファイル転送・RDP）](#ホスト間リモート接続オンデマンド-sshファイル転送rdp)
+- [Tailscale クライアント接続（外向き専用・露出最小）](#tailscale-クライアント接続外向き専用露出最小)
 
 ## 新規ホストの初期導入（clone〜初回適用）
 
@@ -251,3 +252,31 @@ ssh -N -L 13389:127.0.0.1:3389 o25l
 # 別ターミナルまたは GUI から GNOME Connections で接続する
 gnome-connections rdp://127.0.0.1:13389
 ```
+
+## Tailscale クライアント接続（外向き専用・露出最小）
+
+`modules/nixos/tailscale.nix` により、クライアント端末（`o25l`・`e14`・`gmp2`）は接続先 LAN や自ホストを外部・他ノードへ露出しない外向き専用構成になっている。
+
+- **待ち受けポート非開放**: `services.tailscale.openFirewall = false` により、ローカル LAN や公衆 Wi-Fi 側へ `UDP 41641` を開放しない（外向き UDP NAT traversal および DERP 中継のみで通信する）。
+- **Tailnet 側からの着信遮断**: `networking.firewall.trustedInterfaces` に `tailscale0` を追加しないため、Tailnet 内の他ノードから開始される着信接続もホスト側ファイアウォールで遮断する。
+- **ローカル LAN の非転送**: `useRoutingFeatures = "none"`（IP forwarding 無効）および `--accept-routes=false` により、接続先 LAN を Tailnet へ引き込まず、他ノードからの広報経路も受け入れない。
+- **不要機能とログ送信の抑止**: Tailscale SSH サーバ（`--ssh=false`）、Taildrop（`TS_DISABLE_TAILDROP=true`）、upstream への継続ログ送信（`TS_NO_LOGS_NO_SUPPORT=true`）をすべて無効化している。
+
+### 初回ログインと接続手順
+
+`autogroup:admin`（Owner）権限で Tailscale SSH の接続元になるため、`--advertise-tags` は付与せず通常のユーザログインで参加する（タグを付与するとユーザ identity が外れ `autogroup:admin` から除外される）。
+
+```bash
+# 1. Tailnet への認証を開始する（表示される URL をブラウザで開いて Owner アカウントで認証）
+sudo tailscale up
+
+# 2. Tailscale Admin Console (Machines) で自端末（および接続先ノード）を Approve する
+
+# 3. 接続状態と MagicDNS ピアを確認する
+tailscale status
+
+# 4. 対象ノードへ接続する（Tailscale SSH check モードの場合はブラウザ再認証が要求される）
+ssh ops@<node-name>
+```
+
+一時的に切断する場合は `sudo tailscale down`、ノード登録自体を解除する場合は `sudo tailscale logout` を実行する。

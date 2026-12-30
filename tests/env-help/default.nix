@@ -36,11 +36,12 @@ runCommand "check-env-help"
       exit 1
     fi
 
-    # SSH / RDP の開放・トンネル手順が ssh セクションに含まれていること
+    # SSH / RDP / Tailscale の手順が ssh セクションに含まれていること
     ssh_out="$(env-help ssh)"
     grep -Fq "systemctl start sshd" <<<"$ssh_out"
     grep -Fq "grdctl rdp enable" <<<"$ssh_out"
     grep -Fq "13389:127.0.0.1:3389" <<<"$ssh_out"
+    grep -Fq "tailscale up" <<<"$ssh_out"
 
     # flake.nix の全 apps.<system>.<name>（.#<name>）が apps セクションに記載されていること
     apps_out="$(env-help apps)"

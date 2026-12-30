@@ -8,7 +8,7 @@ usage() {
 
 カテゴリ（省略時はすべて表示）:
   vault   YubiKey PIV（age-plugin-yubikey）による暗号化・復旧・SOPS 管理
-  ssh     オンデマンド sshd 開閉・LAN ホスト間 SSH / rsync / sshfs / RDP
+  ssh     オンデマンド sshd 開閉・LAN ホスト間 SSH / RDP・Tailscale 外向き接続
   flake   構成の検証（nix flake check）・整形・適用（nixos-rebuild）・世代確認
   apps    Flake apps（nix run .#...）および検証用 VM・コンテナ・導入イメージ
   virt    コンテナ・仮想化の権限境界（rootless Podman / sudo docker / QEMU）
@@ -70,7 +70,7 @@ print_vault() {
 }
 
 print_ssh() {
-  section "ssh" "オンデマンド SSH・LAN ホスト接続・RDP（docs/setup.md）"
+  section "ssh" "オンデマンド SSH・LAN ホスト接続・RDP・Tailscale（docs/setup.md）"
   item "sudo systemctl start sshd" "受け側: sshd を起動し TCP 22 を開放（プロンプトに [SSHD:ON]）"
   item "sudo systemctl stop sshd" "受け側: sshd を停止し TCP 22 を遮断（再起動時も自動で閉じる）"
   item "ssh o25l  /  ssh e14  /  ssh gmp2" "接続元: mDNS + ~/.ssh/id_ed25519_remote で LAN 内ホストへ接続"
@@ -80,6 +80,8 @@ print_ssh() {
   item "remmina" "接続元: SSH トンネル内蔵プロファイルで RDP 接続（127.0.0.1:3389）"
   item "ssh -N -L 13389:127.0.0.1:3389 <host>" "接続元: 手動トンネルで RDP を localhost:13389 へ転送（FW 3389 開放不要）"
   item "gnome-connections rdp://127.0.0.1:13389" "接続元: GNOME Connections から手動トンネル経由で RDP 接続"
+  item "sudo tailscale up  /  sudo tailscale down" "Tailscale 外向き接続の開始・切断（タグなし Owner ログイン・着信 FW 非開放）"
+  item "tailscale status" "Tailnet 接続状態と MagicDNS ピア一覧を確認"
 }
 
 print_flake() {
