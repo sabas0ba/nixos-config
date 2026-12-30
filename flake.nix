@@ -232,12 +232,13 @@
 
       # デスクトップ・NVIDIA・Secure Boot・仮想化を含まない最小ヘッドレス構成。
       # 実ホスト一覧（nixosConfigurations）には載せず、checks.eval-minimal で
-      # base.nix・ssh.nix の独立評価と assertions 通過を検証するために用いる。
+      # base.nix・ssh.nix・tailscale.nix の独立評価と assertions 通過を検証するために用いる。
       minimalHost = nixpkgs.lib.nixosSystem {
         inherit system;
         modules = [
           ./modules/nixos/base.nix
           ./modules/nixos/ssh.nix
+          ./modules/nixos/tailscale.nix
           {
             networking.hostName = "minimal";
             fileSystems."/" = {
