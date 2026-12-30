@@ -220,27 +220,31 @@ sshfs o25l:/archive ~/mnt
 
 ### 4. オンデマンド RDP（SSH トンネル経由）
 
-`modules/nixos/desktop/gnome.nix` で GNOME Remote Desktop（デスクトップ共有）を有効化しつつ、セキュリティ境界を `sshd` と揃えている。
+`modules/nixos/desktop/gnome.nix` で GNOME Remote Desktop（デスクトップ共有）と専用ヘルパー `rdp-share` を提供しつつ、セキュリティ境界を `sshd` と揃えている。なお、NixOS の既知不具合（nixpkgs #361163 / GNOME Control Center #3281）により GNOME 設定の「リモートデスクトップ」UI は表示されないため、`rdp-share` から開閉する。
 
 - **ファイアウォール**: TCP/UDP `3389` は開放せず、SSH トンネル（loopback）経由でのみ到達可能とする。
 - **Remote Login 無効**: ログイン画面からの RDP（system の `gnome-remote-desktop.service`）は自動起動しない。
-- **再ログイン・再起動時の自動閉鎖**: `gnome-remote-desktop-reset.service`（user unit）がセッション開始時に `grdctl rdp disable` を実行し、切り忘れを防ぐ。
+- **機密情報を残さない**: `rdp-share on` は自己署名 TLS 証明書・秘密鍵を `$XDG_RUNTIME_DIR/gnome-remote-desktop/`（tmpfs、メモリ上のみ）へ一時生成し、接続パスワードも毎回ワンタイム生成する。`rdp-share off` およびセッション開始時の `gnome-remote-desktop-reset.service` で RDP 無効化・`grdctl rdp clear-credentials`・一時鍵削除を一括実行するため、ディスク・keyring の双方に機密情報を残さない。
 
-#### 受け側ホストの準備
+#### 受け側ホストの操作
 
-1. SSH を起動する（`sudo systemctl start sshd`）。
-2. デスクトップ共有を有効化する。
-   - **初回**: GNOME の **設定 → システム → リモートデスクトップ → デスクトップ共有** を ON にする（TLS 証明書と接続用ユーザ名・パスワードが生成される）。表示されるユーザ名・パスワードを控える。
-   - **2 回目以降**: 上記設定画面または `grdctl rdp enable` で有効化する。
-3. 使い終わったら `grdctl rdp disable`（または設定画面で OFF）と `sudo systemctl stop sshd` を実行する（再ログイン・再起動でも自動で両方 OFF に戻る）。
+```bash
+# 使うとき: SSH を起動し、RDP デスクトップ共有を有効化する（表示されるワンタイム PW を使う）
+sudo systemctl start sshd
+rdp-share on
 
-※ GNOME のデスクトップ共有は、受け側が画面ロック状態になると接続できない（または切断される）ため、接続中の自動画面ロックに注意する。
+# 使い終わったら閉じる（再ログイン・再起動時にも自動で両方 OFF・機密消去される）
+rdp-share off
+sudo systemctl stop sshd
+```
+
+※ 閲覧専用で開く場合は `rdp-share on --view-only` を使用する。GNOME のデスクトップ共有は、受け側が画面ロック状態になると接続できない（または切断される）ため、接続中の自動画面ロックに注意する。
 
 #### 接続元からの接続（Remmina：SSH トンネル内蔵）
 
-`modules/home/stacks/remote.nix` の `remmina` でプロファイルを作成しておくと、毎回 `ssh -L` を手動実行せずに接続できる。
+`modules/home/stacks/remote.nix` の `remmina` でプロファイルを作成しておくと、毎回 `ssh -L` を手動実行せずに接続できる。パスワードは毎回ワンタイム生成されるため、プロファイル側には保存せず接続時に入力する。
 
-- **基本タブ**: プロトコル `RDP`、サーバ `127.0.0.1:3389`、ユーザ名・パスワードに受け側の「デスクトップ共有」の認証情報を設定する。
+- **基本タブ**: プロトコル `RDP`、サーバ `127.0.0.1:3389`、ユーザ名 `user`（パスワードは空欄にし接続時にワンタイム PW を入力）。
 - **SSH トンネルタブ**: 「SSH トンネルを有効にする」を ON、接続先（カスタム）に `o25l.local`、ユーザ名 `user`、認証に公開鍵認証（`~/.ssh/id_ed25519_remote` 等）を設定する。
 
 #### 接続元からの接続（GNOME Connections：手動 SSH トンネル）

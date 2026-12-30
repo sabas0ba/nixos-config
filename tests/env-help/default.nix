@@ -39,7 +39,7 @@ runCommand "check-env-help"
     # SSH / RDP / Tailscale の手順が ssh セクションに含まれていること
     ssh_out="$(env-help ssh)"
     grep -Fq "systemctl start sshd" <<<"$ssh_out"
-    grep -Fq "grdctl rdp enable" <<<"$ssh_out"
+    grep -Fq "rdp-share on" <<<"$ssh_out"
     grep -Fq "13389:127.0.0.1:3389" <<<"$ssh_out"
     grep -Fq "tailscale up" <<<"$ssh_out"
 

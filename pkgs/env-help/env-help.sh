@@ -76,7 +76,7 @@ print_ssh() {
   item "ssh o25l  /  ssh e14  /  ssh gmp2" "接続元: mDNS + ~/.ssh/id_ed25519_remote で LAN 内ホストへ接続"
   item "rsync -avz <src> <host>:<dst>" "接続元: ホスト間でファイルを転送"
   item "sshfs <host>:/archive ~/mnt" "接続元: リモートディレクトリをマウント"
-  item "grdctl rdp enable  /  grdctl rdp disable" "受け側: RDP デスクトップ共有を開閉（再ログイン・再起動時は自動 OFF）"
+  item "rdp-share on [--view-only]  /  rdp-share off" "受け側: 一時証明書・ワンタイム PW で RDP 開閉（終了・再起動で機密消去）"
   item "remmina" "接続元: SSH トンネル内蔵プロファイルで RDP 接続（127.0.0.1:3389）"
   item "ssh -N -L 13389:127.0.0.1:3389 <host>" "接続元: 手動トンネルで RDP を localhost:13389 へ転送（FW 3389 開放不要）"
   item "gnome-connections rdp://127.0.0.1:13389" "接続元: GNOME Connections から手動トンネル経由で RDP 接続"
