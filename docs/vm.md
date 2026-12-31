@@ -16,7 +16,6 @@
 ## ホスト VM
 
 ```bash
-nix run .#vm-e14
 nix run .#vm-gmp2
 nix run .#vm-o25l
 ```
@@ -37,7 +36,7 @@ nix run .#vm-o25l
 ホスト VM の画面撮影と、自動テストによるデスクトップ画面撮影の 2 通りを用意している。
 
 ```bash
-# 1. ホスト構成（e14 / gmp2 / o25l）の画面を撮影（省略時は .work/vm/<host>.png に保存）
+# 1. ホスト構成（gmp2 / o25l）の画面を撮影（省略時は .work/vm/<host>.png に保存）
 nix run .#vm-screenshot -- o25l
 
 # 2. デスクトップ E2E テストを実行し、拡張・dconf の検証と ./result/desktop.png の出力を行う

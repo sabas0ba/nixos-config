@@ -1,4 +1,4 @@
-# ホスト VM（e14 / gmp2 / o25l）の画面スクリーンショットを QMP screendump で PNG 保存する。
+# ホスト VM（gmp2 / o25l）の画面スクリーンショットを QMP screendump で PNG 保存する。
 #
 # 1. 対象ホストの QMP ソケットがすでに応答する場合は、稼働中 VM の現在画面をそのまま撮影する。
 # 2. 未起動の場合は一時ディスク・QMP ソケット・シリアルソケットを使ってヘッドレス起動し、
@@ -7,7 +7,7 @@
 usage() {
   cat >&2 <<'EOF'
 使い方: nix run .#vm-screenshot -- <host> [output.png]
-  <host>       デスクトップホスト名（e14 | gmp2 | o25l）
+  <host>       デスクトップホスト名（gmp2 | o25l）
   [output.png] 保存先パス（省略時は .work/vm/<host>.png）
 EOF
 }
@@ -19,13 +19,13 @@ fi
 
 host="$1"
 case "$host" in
-  e14 | gmp2 | o25l) ;;
+  gmp2 | o25l) ;;
   -h | --help)
     usage
     exit 0
     ;;
   *)
-    printf '未対応のホスト: %s（e14, gmp2, o25l のいずれかを指定）\n' "$host" >&2
+    printf '未対応のホスト: %s（gmp2, o25l のいずれかを指定）\n' "$host" >&2
     exit 2
     ;;
 esac

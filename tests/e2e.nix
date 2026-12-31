@@ -94,7 +94,7 @@ pkgs.testers.runNixOSTest {
     # 宣言済みのホスト公開鍵も /etc/ssh/authorized_keys.d/user に展開されていること。
     auth_keys = server.succeed("cat /etc/ssh/authorized_keys.d/user")
     assert "user@o25l-remote" in auth_keys
-    assert "user@e14-remote" in auth_keys
+    assert "user@gmp2-remote" in auth_keys
 
     # --- 2. Avahi mDNS による名前解決 ---
     client.wait_until_succeeds("getent ahosts server.local", timeout=30)
