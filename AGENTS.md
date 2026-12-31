@@ -98,7 +98,7 @@ branch を切って作業し、Conventional Commits でコミットする。1 �
 
 ## 検証
 
-`nix flake check` を唯一の検証入口とする。構成の評価に加え、`nixfmt`（RFC 166）による整形、`statix`、`deadnix` を実行する。コミット前に実行し、指摘を残さない。検査を通すために検査自体を削除しない。
+`nix flake check` を唯一の検証入口とする。構成の評価に加え、`nixfmt`（RFC 166）による整形、`statix`、`deadnix` を実行する。CI での検査に頼らず、コミット・push 前に手元で実行して指摘を残さない。作業環境に Nix が未導入で手元実行できない場合は、未検証のまま push せず手元検証の可否や導入方針を利用者へ確認する。検査を通すために検査自体を削除しない。
 
 ```bash
 nix flake check
