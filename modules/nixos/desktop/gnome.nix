@@ -128,6 +128,19 @@ in
     };
   };
 
+  fonts = {
+    packages = with pkgs; [
+      nerd-fonts.symbols-only
+    ];
+
+    # 既存の等幅フォントを維持しつつ、不足する Nerd Font グリフ（Neovim 等）を単一幅の
+    # Symbols Nerd Font Mono で補完する。
+    fontconfig.defaultFonts.monospace = lib.mkDefault [
+      "DejaVu Sans Mono"
+      "Symbols Nerd Font Mono"
+    ];
+  };
+
   environment.systemPackages = lib.mkIf config.services.gnome.gnome-remote-desktop.enable [
     rdpShare
   ];

@@ -104,6 +104,10 @@ pkgs.testers.runNixOSTest {
     sources = run_user("gsettings get org.gnome.desktop.input-sources sources").strip()
     assert "mozc-on" in sources, f"unexpected input sources: {sources}"
 
+    # Nerd Font グリフ（U+E712: nf-dev-linux）が Symbols Nerd Font Mono へ解決されることを確認する。
+    nerd_font = run_user("fc-match -f '%{family}\n' 'monospace:charset=e712'").strip()
+    assert nerd_font == "Symbols Nerd Font Mono", f"unexpected font for U+E712: {nerd_font!r}"
+
     # オンデマンド GNOME Remote Desktop:
     # 1. システム側（Remote Login）は停止しており、FW にポート 3389 の許可ルールがないこと。
     desktop.fail("systemctl is-active --quiet gnome-remote-desktop.service")
