@@ -7,6 +7,9 @@
     # Unit 0
     SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B7B015151", SYMLINK+="so101_leader0 so101_leader", GROUP="dialout", MODE="0660", TAG+="uaccess"
     SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B7B016058", SYMLINK+="so101_follower0 so101_follower", GROUP="dialout", MODE="0660", TAG+="uaccess"
+
+    # Camera 0 (Logitech HD Webcam C615)
+    SUBSYSTEM=="video4linux", ATTR{index}=="0", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="082c", ATTRS{serial}=="8B9632A0", SYMLINK+="so101_cam0", GROUP="video", MODE="0660", TAG+="uaccess"
   '';
 
   # 任意の V4L2 USB カメラ利用向け。dialout は base.nix で付与済み。
