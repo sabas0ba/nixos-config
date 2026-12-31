@@ -37,7 +37,7 @@ readlink -f /run/current-system
 
 ```bash
 # ホスト構成の QEMU VM 起動（状態は .work/vm/ に保存）
-nix run .#vm-e14
+nix run .#vm-o25l
 
 # ユーザ環境（CLI 部分）の OCI コンテナ検証
 nix build .#container-home && ./result | docker load
@@ -54,7 +54,6 @@ nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 | ホスト | 機種 | 構成の特徴 |
 |---|---|---|
 | `o25l` | HP OMEN 25L（RTX 2070 SUPER） | Secure Boot + TPM2、NVIDIA、データ盤（`/scratch`, `/archive`）、ゲーム環境（Flatpak Steam・WiVRn） |
-| `e14` | ThinkPad E14 Gen 5 | Secure Boot + TPM2、Goodix 指紋認証、電源管理 |
 | `agentbox-x86-64-pc` | 汎用 UEFI 機（小型 PC） | エージェント常駐用、画面なし、リモート導入、Secure Boot + TPM2 |
 | `agentbox-aarch64-rpi5` | Raspberry Pi 5 | エージェント常駐用、画面なし、リモート導入、起動ごとに initrd の SSH で LUKS を解除 |
 | `agentbox-x86-64-gce` | GCE インスタンス（e2-micro） | エージェント常駐用、カスタムイメージ導入、公開鍵専用 SSH（メタデータ鍵配布・ゲストエージェントなし） |

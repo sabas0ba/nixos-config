@@ -86,7 +86,7 @@
       };
     };
 
-    # ローカル LAN 上の自ホストへ短い名前（`ssh o25l` / `ssh e14` / `ssh gmp2`）で接続するための設定。
+    # ローカル LAN 上の自ホストへ短い名前（`ssh o25l` / `ssh gmp2`）で接続するための設定。
     # GitHub 用鍵とは分離した id_ed25519_remote のみを明示使用する。
     ssh = {
       enable = true;
@@ -101,12 +101,6 @@
         };
         "o25l" = {
           HostName = "o25l.local";
-          User = "user";
-          IdentityFile = "~/.ssh/id_ed25519_remote";
-          IdentitiesOnly = true;
-        };
-        "e14" = {
-          HostName = "e14.local";
           User = "user";
           IdentityFile = "~/.ssh/id_ed25519_remote";
           IdentitiesOnly = true;

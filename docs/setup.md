@@ -57,7 +57,7 @@ sudo nixos-rebuild boot --flake .#<host>
 ### 1. 実機のハードウェア構成を反映して初回適用する
 
 1. `/etc/nixos/hardware-configuration.nix` で `hosts/gmp2/hardware-configuration.nix`（導入前の仮構成）を上書きする。
-2. ディスク暗号化（LUKS）ありでインストールした場合は、`hosts/e14/default.nix` と同様に `hosts/gmp2/default.nix` へ `boot.initrd.luks.devices."luks-<uuid>".crypttabExtraOpts = [ "tpm2-device=auto" ];` を追記する。
+2. ディスク暗号化（LUKS）ありでインストールした場合は、`hosts/o25l/default.nix` と同様に `hosts/gmp2/default.nix` へ `boot.initrd.luks.devices."luks-<uuid>".crypttabExtraOpts = [ "tpm2-device=auto" ];` を追記する。
 3. Lanzaboote が参照する署名鍵（`/var/lib/sbctl`）を生成してから `nixos-rebuild boot` を実行する。
 
 ```bash
@@ -205,7 +205,7 @@ sudo systemctl stop sshd
 
 ### 3. 接続・ファイル転送
 
-Avahi mDNS と `~/.ssh/config` により `o25l` / `e14` / `gmp2` の短い名前で接続できる。
+Avahi mDNS と `~/.ssh/config` により `o25l` / `gmp2` の短い名前で接続できる。
 
 ```bash
 # SSH 接続
@@ -259,7 +259,7 @@ gnome-connections rdp://127.0.0.1:13389
 
 ## Tailscale クライアント接続（外向き専用・露出最小）
 
-`modules/nixos/tailscale.nix` により、クライアント端末（`o25l`・`e14`・`gmp2`）は接続先 LAN や自ホストを外部・他ノードへ露出しない外向き専用構成になっている。
+`modules/nixos/tailscale.nix` により、クライアント端末（`o25l`・`gmp2`）は接続先 LAN や自ホストを外部・他ノードへ露出しない外向き専用構成になっている。
 
 - **待ち受けポート非開放**: `services.tailscale.openFirewall = false` により、ローカル LAN や公衆 Wi-Fi 側へ `UDP 41641` を開放しない（外向き UDP NAT traversal および DERP 中継のみで通信する）。
 - **Tailnet 側からの着信遮断**: `networking.firewall.trustedInterfaces` に `tailscale0` を追加しないため、Tailnet 内の他ノードから開始される着信接続もホスト側ファイアウォールで遮断する。

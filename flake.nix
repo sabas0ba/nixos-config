@@ -250,7 +250,6 @@
     in
     {
       nixosConfigurations = {
-        e14 = mkHost "e14";
         gmp2 = mkHost "gmp2";
         o25l = mkHost "o25l";
         agentbox-x86-64-pc = mkAgentHost "agentbox-x86-64-pc";
@@ -297,7 +296,6 @@
 
       # `nix run .#vm-<host>` で実ホスト構成を VM として起動する（docs/vm.md）。
       apps.${system} = {
-        vm-e14 = mkVmApp "e14";
         vm-gmp2 = mkVmApp "gmp2";
         vm-o25l = mkVmApp "o25l";
         # nix run .#vm-screenshot -- <host> [output.png]
