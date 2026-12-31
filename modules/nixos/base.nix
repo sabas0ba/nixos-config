@@ -9,8 +9,12 @@ let
   tomlFormat = pkgs.formats.toml { };
 in
 {
-  # 全ホスト・全ユーザ・GUI セッションへの telemetry 無効化（環境変数と管理ポリシー）。
-  imports = [ ./telemetry.nix ];
+  # 全ホスト・全ユーザ・GUI セッションへの telemetry 無効化（環境変数と管理ポリシー）と
+  # SO-101 デバイス用 udev ルール。
+  imports = [
+    ./so101.nix
+    ./telemetry.nix
+  ];
 
   nix = {
     settings = {
