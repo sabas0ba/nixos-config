@@ -48,8 +48,6 @@ pkgs/antigravity-ide.nix         Antigravity IDE（v2.7.0）の digest 固定パ
 pkgs/bambu-studio.nix            Bambu Studio（v02.09.01.70）の digest 固定 AppImage パッケージ
 pkgs/provision/                  nix run .#provision（リモート導入）・nix run .#unlock（起動時の LUKS 解除）
 pkgs/proton-rtsp.nix             Proton-RTSP（VRChat 動画プレーヤ向け Proton 派生版）の digest 固定パッケージ
-pkgs/claude-desktop.nix          Claude Desktop の digest 固定パッケージ
-pkgs/claude-code.nix             Claude Code CLI の digest 固定パッケージ
 pkgs/env-help/                   nix run .#help・env-help（本環境の運用コマンド・Flake ターゲット一覧）
 pkgs/libfprint-mafp8800.nix      Microarray MAFP8800（SPI 指紋センサ）対応を追加した libfprint（MR !580 固定）
 pkgs/orca.nix                    Orca（v1.4.290、stablyai/orca の agent 並行運用 IDE）の digest 固定 deb パッケージ

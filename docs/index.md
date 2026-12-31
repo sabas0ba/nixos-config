@@ -139,7 +139,7 @@ flowchart LR
 |---|---|---|
 | `stacks.browser.enable` | `true` | Google Chrome |
 | `stacks.communication.enable` | `true` | Discord |
-| `stacks.dev.enable` | `true` | VS Code、Antigravity（app / CLI / IDE）、Claude（Desktop / Code）、Orca |
+| `stacks.dev.enable` | `true` | VS Code、Antigravity（app / CLI / IDE）、Orca |
 | `stacks.remote.enable` | `true` | SSH / RDP / rsync / sshfs 関連 |
 | `stacks.printing3d.enable` | `true` | Bambu Studio |
 | `stacks.vrcdev.enable` | `true` | Unity Hub、ALCOM |
@@ -174,7 +174,7 @@ flowchart LR
 - **Orca 初期設定（`modules/home/orca/default.nix`）**:
   - Orca は設定を `~/.config/orca/profiles/local-default/profile-state.db`（SQLite）に保存し起動中に書き換えるため、Nix で直接固定できない。
   - プロファイル未作成時に限り、home-manager の activation で `orca-data.json`（mode `0600`）を一度だけ配置し、Orca 初回起動時の移行処理で取り込ませる。以後は Orca 側で管理し再配置しない。
-  - 初期設定内容: 新規エージェントをターミナル表示、利用状況送信へ不同意、TUI エージェントを `claude`・`codex`・`antigravity`（`agy`）に限定、承認なし実行（`full-access`）を既定にしない、共有・モバイル連携・bot・リモート接続・アカウント切替・Antigravity サーバ自動更新を無効化。
+  - 初期設定内容: 新規エージェントをターミナル表示、利用状況送信へ不同意、TUI エージェントを `antigravity`（`agy`）に限定、承認なし実行（`full-access`）を既定にしない、共有・モバイル連携・bot・リモート接続・アカウント切替・Antigravity サーバ自動更新を無効化。
   - 注意: この移行経路は公開仕様ではないため、Orca の版を上げる際は隔離した `HOME` で起動して反映を確認する。
 
 ### 5. 検証・サプライチェーン・セキュリティ境界

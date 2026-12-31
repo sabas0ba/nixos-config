@@ -63,11 +63,7 @@ let
     "reasonix"
     "jcode"
   ];
-  enabledTuiAgents = [
-    "claude"
-    "codex"
-    "antigravity"
-  ];
+  enabledTuiAgents = [ "antigravity" ];
 
   settings = {
     # 新規エージェントの既定をチャット UI ではなくターミナルにする。

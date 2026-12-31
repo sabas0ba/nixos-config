@@ -53,7 +53,7 @@
   <rect x="706" y="94" width="226" height="62" class="box-amber"/>
   <text x="720" y="116" class="code">pkgs/*.nix</text>
   <text x="720" y="133" class="desc">SRI digest-pinned official binaries</text>
-  <text x="720" y="148" class="code-sm">agy / claude / starship / bambu</text>
+  <text x="720" y="148" class="code-sm">agy / orca / starship / bambu</text>
 
   <!-- Layer 2: flake.nix Orchestrator -->
   <rect x="28" y="182" width="904" height="46" class="box"/>
