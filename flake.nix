@@ -52,7 +52,6 @@
           pkg:
           builtins.elem (nixpkgs.lib.getName pkg) [
             "antigravity-cli"
-            "claude-code"
             "google-chrome"
           ];
       };
@@ -70,7 +69,6 @@
         appNames = builtins.attrNames self.apps.${system};
       };
       antigravityCli = unfreePkgs.callPackage ./pkgs/antigravity-cli.nix { };
-      claudeCode = unfreePkgs.callPackage ./pkgs/claude-code.nix { };
 
       # 開発シェルと checks で同じ集合を使い、ローカルと CI の差を作らない。
       devTools = [
@@ -274,8 +272,7 @@
         # agentbox-x86-64-gce の取り込み用イメージ（docs/gce.md）。
         gce-image = agentboxX86_64Gce.config.system.build.gceImage;
         antigravity-cli = antigravityCli;
-        claude-code = claudeCode;
-        inherit (unfreePkgs) codex google-chrome vim;
+        inherit (unfreePkgs) google-chrome vim;
         vm-e2e = import ./tests/e2e.nix {
           inherit pkgs home-manager;
         };
@@ -362,13 +359,11 @@
         default = pkgs.mkShell { packages = devTools; };
 
         # 新規ホスト導入前の作業シェル（CI が使う default とは分離する）。
-        # ホスト適用前でも agy / claude / codex / google-chrome / vim と
+        # ホスト適用前でも agy / google-chrome / vim と
         # telemetry 無効化環境変数をまとめて利用する。
         bootstrap = pkgs.mkShell {
           packages = devTools ++ [
             antigravityCli
-            claudeCode
-            unfreePkgs.codex
             unfreePkgs.google-chrome
             unfreePkgs.vim
             pkgs.git

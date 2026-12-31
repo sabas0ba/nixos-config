@@ -118,7 +118,7 @@ print_virt() {
 
 print_agents() {
   section "agents" "Coding Agents・作業シェル・ドキュメント（docs/index.md）"
-  item "claude  /  codex  /  agy" "Coding agent CLI（telemetry 無効化・共通 AGENTS.md 適用済み）"
+  item "agy" "Coding agent CLI（telemetry 無効化・共通 AGENTS.md 適用済み）"
   item "nix develop" "検証ツール（nixfmt / statix / deadnix / gitleaks）シェル"
   item "nix develop .#bootstrap" "新規ホスト導入前の作業シェル（agents・chrome・yk-vault 入り）"
   note "ドキュメント（リポジトリ内 docs/）: index.md, setup.md, yubikey-vault.md, remote-setup.md, gce.md, gaming.md, vm.md"

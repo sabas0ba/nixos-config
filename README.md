@@ -43,7 +43,7 @@ nix run .#vm-e14
 nix build .#container-home && ./result | docker load
 docker run --rm -it nixos-config-home:latest
 
-# 新規ホスト導入前の作業シェル（agy / claude / codex / google-chrome / vim）
+# 新規ホスト導入前の作業シェル（agy / google-chrome / vim）
 nix --extra-experimental-features 'nix-command flakes' develop .#bootstrap
 ```
 
