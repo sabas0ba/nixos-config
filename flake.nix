@@ -439,11 +439,11 @@
             sshdHostKeys = minimalHost.config.services.openssh.hostKeys;
             ok =
               builtins.all sshPolicy.isAllowedPublicKey sshKeys
-              && !(sshPolicy.isAllowedPublicKey "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest user@test")
-              && !(sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY= user@test")
-              && !(sshPolicy.isAllowedPublicKey "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQtest user@test")
-              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQ= user@test")
-              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjE= user@test")
+              && !(sshPolicy.isAllowedPublicKey "ssh-ed25519 AAAA user@test")
+              && !(sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp256 AAAA user@test")
+              && !(sshPolicy.isAllowedPublicKey "ssh-rsa AAAA user@test")
+              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp384 AAAA user@test")
+              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp521 AAAA user@test")
               && nixpkgs.lib.hasInfix "ecdsa-sha2-nistp384" sshdSettings.PubkeyAcceptedAlgorithms
               && !(nixpkgs.lib.hasInfix "ssh-ed25519" sshdSettings.PubkeyAcceptedAlgorithms)
               && !(nixpkgs.lib.hasInfix "nistp256" sshdSettings.PubkeyAcceptedAlgorithms)

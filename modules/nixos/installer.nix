@@ -29,7 +29,7 @@ in
       KbdInteractiveAuthentication = false;
       PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.pubkeyAcceptedAlgorithms;
       HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.hostKeyAlgorithms;
-      KexAlgorithms = lib.concatStringsSep "," sshPolicy.kexAlgorithms;
+      KexAlgorithms = sshPolicy.kexAlgorithms;
     };
   };
 
