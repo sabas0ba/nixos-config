@@ -440,6 +440,7 @@
             sshdHostKeys = minimalHost.config.services.openssh.hostKeys;
             o25lCfg = self.nixosConfigurations.o25l.config;
             gmp2Cfg = self.nixosConfigurations.gmp2.config;
+            gceCfg = self.nixosConfigurations.agentbox-x86-64-gce.config;
             ok =
               builtins.all sshPolicy.isAllowedPublicKey sshKeys
               && !(sshPolicy.isAllowedPublicKey "ssh-ed25519 AAAA user@test")
@@ -458,7 +459,14 @@
               && !gmp2Cfg.services.avahi.enable
               && !(builtins.elem 5353 gmp2Cfg.networking.firewall.allowedUDPPorts)
               && o25lCfg.ssh.firewallExcludeInterfaces == [ "tailscale0" ]
-              && gmp2Cfg.ssh.firewallExcludeInterfaces == [ "tailscale0" ];
+              && gmp2Cfg.ssh.firewallExcludeInterfaces == [ "tailscale0" ]
+              && gceCfg.services.tailscale.enable
+              && !gceCfg.services.tailscale.openFirewall
+              && !gceCfg.services.avahi.enable
+              && gceCfg.ssh.firewallInterfaces == [ "tailscale0" ]
+              && gceCfg.ssh.firewallExcludeInterfaces == [ ]
+              && gceCfg.networking.firewall.allowedTCPPorts == [ ]
+              && gceCfg.networking.firewall.allowedUDPPorts == [ ];
           in
           assert nixpkgs.lib.assertMsg ok "SSH 鍵強度・Avahi 区分・Tailscale 除外ポリシーに違反する設定が検出された";
           pkgs.runCommand "check-eval-ssh-policy" { } ''
@@ -480,6 +488,10 @@
             sshClientCfg =
               self.nixosConfigurations.gmp2.config.home-manager.users.user.home.file.".ssh/config".source;
             sshdCfg = minimalHost.config.environment.etc."ssh/sshd_config".source;
+            gceSshFwOpen =
+              self.nixosConfigurations.agentbox-x86-64-gce.config.systemd.services.sshd-firewall.serviceConfig.ExecStart;
+            gmp2SshFwOpen =
+              self.nixosConfigurations.gmp2.config.systemd.services.sshd-firewall.serviceConfig.ExecStart;
           in
           pkgs.runCommand "check-ssh-keygen-guard"
             {
@@ -519,6 +531,14 @@
 
               sed "s|/etc/ssh/ssh_host_ecdsa_key|$TMPDIR/ok_p384|" ${sshdCfg} > "$TMPDIR/sshd_config"
               ${pkgs.openssh}/bin/sshd -t -f "$TMPDIR/sshd_config"
+
+              # GCE は tailscale0 経由のみ許可し、gmp2 は tailscale0 を明示除外すること。
+              grep -Fq -- "-A nixos-fw-sshd -i tailscale0 -p tcp --dport 22 -j ACCEPT" ${gceSshFwOpen}
+              if grep -Fq -- "-A nixos-fw-sshd -p tcp --dport 22 -j ACCEPT" ${gceSshFwOpen}; then
+                echo "GCE must not accept SSH on all interfaces" >&2
+                exit 1
+              fi
+              grep -Fq -- "-A nixos-fw-sshd -i tailscale0 -j RETURN" ${gmp2SshFwOpen}
 
               touch "$out"
             '';

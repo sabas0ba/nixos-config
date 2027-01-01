@@ -28,7 +28,7 @@ modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）
 modules/nixos/firmware-boot-partition.nix 起動パーティションを FIRMWARE（/boot/firmware）にする
 modules/nixos/installer.nix      導入用起動媒体（ISO・Raspberry Pi 5 の SD カードイメージ）の共通設定
-modules/nixos/gce.nix            GCE の VM 向け設定と取り込み用イメージ（system.build.gceImage）
+modules/nixos/gce.nix            GCE の VM 向け設定と取り込み用イメージ（system.build.gceImage、SSH は tailscale0 経由のみ）
 modules/nixos/gaming.nix         Steam・Proton-RTSP・gamescope・WiVRn（専用ユーザで隔離、必要なホストのみ imports）
 modules/nixos/japanese.nix       ibus + mozc、CJK フォント
 modules/nixos/nvidia.nix         NVIDIA ドライバ（必要なホストのみ imports）

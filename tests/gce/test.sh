@@ -36,6 +36,11 @@ git -C "$src" init -q
 ssh-keygen -q -t ecdsa -b 384 -N '' -C test-gce-image -f "$vm/id_ecdsa"
 printf '[\n  "%s"\n]\n' "$(cat "$vm/id_ecdsa.pub")" >"$src/modules/common/ssh-keys.nix"
 grep -q test-gce-image "$src/modules/common/ssh-keys.nix"
+# 本番構成では SSH が tailscale0 のみに限定されていることを先に確認する。
+test "$(nix eval --json "$src#nixosConfigurations.$host.config.ssh.firewallInterfaces")" = '["tailscale0"]'
+# オフライン QEMU VM には Tailnet が無いため、複製側のみ全 IF で SSH 接続できるよう上書きする。
+sed -i 's|^  system.stateVersion = "26.05";$|  ssh.firewallInterfaces = [ ];\n&|' \
+  "$src/hosts/$host/default.nix"
 git -C "$src" add -A
 
 log "イメージをビルドする"
@@ -116,6 +121,7 @@ log "起動結果を確かめる"
   test "$(hostname)" = agentbox-x86-64-gce
   bootctl status 2>/dev/null | grep -E "Product: systemd-boot"
   systemctl is-active sshd
+  systemctl is-active tailscaled
   sshd -T | grep -ix "passwordauthentication no"
   sshd -T | grep -iEx "permitrootlogin (prohibit-password|without-password)"
   iptables -S nixos-fw-sshd | grep -- "--dport 22 -j ACCEPT"
