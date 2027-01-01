@@ -2,6 +2,8 @@
 #
 # - system.build.gceImage: disk.raw を収めた tar.gz。GPT、ESP（systemd-boot）と ext4 のルート、UEFI 起動。
 # - GCE のメタデータによる SSH 鍵配布、OS Login、ゲストエージェントは使わない。
+# - 外部インタフェースは全ポート閉鎖（TCP 22・UDP 41641 ともに非開放）とし、
+#   SSH 着信は tailscale0 経由のみ許可する。初回 Tailscale 認証 URL はシリアルコンソールへ出力する。
 # - SSH は ssh-keys.nix の公開鍵のみで、sshd は常時起動。user はパスワードなし（sudo 不可）で、
 #   管理は root で接続して行う。
 {
@@ -11,11 +13,19 @@
   modulesPath,
   ...
 }:
+let
+  tailscaleBin = lib.getExe config.services.tailscale.package;
+  jqBin = lib.getExe pkgs.jq;
+in
 {
   imports = [
     "${modulesPath}/profiles/headless.nix"
     "${modulesPath}/profiles/qemu-guest.nix"
+    ./tailscale.nix
   ];
+
+  # SSH 着信は tailscale0 のみに限定し、外部 NIC の TCP 22 は全面遮断する。
+  ssh.firewallInterfaces = lib.mkDefault [ config.services.tailscale.interfaceName ];
 
   fileSystems = {
     "/" = {
@@ -57,25 +67,70 @@
     pcscd.enable = false;
   };
 
-  # 入口が SSH だけのため、ssh.nix の無効化（mkForce）より優先して常時起動する。
-  # TCP 22 は ssh.nix の sshd-firewall が開ける。
-  systemd.services.sshd.wantedBy = lib.mkOverride 40 [ "multi-user.target" ];
+  systemd.services = {
+    # 入口が SSH だけのため、ssh.nix の無効化（mkForce）より優先して常時起動する。
+    # TCP 22 は ssh.nix の sshd-firewall が tailscale0 にのみ開ける。
+    sshd.wantedBy = lib.mkOverride 40 [ "multi-user.target" ];
 
-  # 起動のたびに、ホスト公開鍵を `ssh-host-key: <ホスト名> <種類> <公開鍵>` の形でシリアルコンソールへ出す。
-  # get-serial-port-output で読み、初回接続の照合に使う。他の出力と混ざらないよう前に改行を入れる。
-  systemd.services.ssh-host-key-console = {
-    description = "Print the SSH host public key to the serial console";
-    wantedBy = [ "multi-user.target" ];
-    requires = [ "sshd-keygen.service" ];
-    after = [ "sshd-keygen.service" ];
-    serviceConfig = {
-      Type = "oneshot";
-      StandardOutput = "tty";
-      TTYPath = "/dev/ttyS0";
+    # 起動のたびに、ホスト公開鍵を `ssh-host-key: <ホスト名> <種類> <公開鍵>` の形でシリアルコンソールへ出す。
+    # get-serial-port-output で読み、初回接続の照合に使う。他の出力と混ざらないよう前に改行を入れる。
+    ssh-host-key-console = {
+      description = "Print the SSH host public key to the serial console";
+      wantedBy = [ "multi-user.target" ];
+      requires = [ "sshd-keygen.service" ];
+      after = [ "sshd-keygen.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        StandardOutput = "tty";
+        TTYPath = "/dev/ttyS0";
+      };
+      script = lib.concatMapStrings (key: ''
+        printf '\nssh-host-key: %s %s\n' ${lib.escapeShellArg config.networking.hostName} "$(cut -d' ' -f1,2 ${lib.escapeShellArg "${key.path}.pub"})"
+      '') config.services.openssh.hostKeys;
     };
-    script = lib.concatMapStrings (key: ''
-      printf '\nssh-host-key: %s %s\n' ${lib.escapeShellArg config.networking.hostName} "$(cut -d' ' -f1,2 ${lib.escapeShellArg "${key.path}.pub"})"
-    '') config.services.openssh.hostKeys;
+
+    # 未ログイン時のみ Tailscale 認証 URL をシリアルコンソールへ出力する。
+    # メタデータやイメージ内に事前認証鍵（秘密情報）を置かずに、get-serial-port-output 経由で参加できる。
+    # 利用者が意図して `tailscale down` した状態（Stopped）は起動時に上書きしない。
+    tailscale-auth-console = {
+      description = "Print Tailscale login URL to the serial console when not logged in";
+      wantedBy = [ "multi-user.target" ];
+      wants = [
+        "network-online.target"
+        "tailscaled.service"
+      ];
+      after = [
+        "network-online.target"
+        "tailscaled.service"
+      ];
+      path = [ pkgs.coreutils ];
+      serviceConfig = {
+        Type = "simple";
+        StandardOutput = "tty";
+        StandardError = "tty";
+        TTYPath = "/dev/ttyS0";
+      };
+      script = ''
+        i=0
+        state=""
+        while [ "$i" -lt 30 ]; do
+          state="$(${tailscaleBin} status --json 2>/dev/null | ${jqBin} -r '.BackendState // ""' || true)"
+          case "$state" in
+            NeedsLogin | NeedsMachineAuth | Running | Stopped)
+              break
+              ;;
+          esac
+          i=$((i + 1))
+          sleep 1
+        done
+        case "$state" in
+          NeedsLogin | NeedsMachineAuth) ;;
+          *) exit 0 ;;
+        esac
+        printf '\ntailscale-auth: %s を Tailnet へ登録する認証 URL を取得する\n' ${lib.escapeShellArg config.networking.hostName}
+        ${tailscaleBin} up --accept-routes=false --ssh=false --timeout=10m || true
+      '';
+    };
   };
 
   users.users.root.openssh.authorizedKeys.keys = import ../common/ssh-keys.nix;
