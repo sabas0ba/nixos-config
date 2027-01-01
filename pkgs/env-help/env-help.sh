@@ -73,7 +73,7 @@ print_ssh() {
   section "ssh" "オンデマンド SSH・LAN ホスト接続・RDP・Tailscale（docs/setup.md）"
   item "sudo systemctl start sshd" "受け側: sshd を起動し TCP 22 を開放（プロンプトに [SSHD:ON]）"
   item "sudo systemctl stop sshd" "受け側: sshd を停止し TCP 22 を遮断（再起動時も自動で閉じる）"
-  item "ssh o25l  /  ssh gmp2" "接続元: mDNS + ~/.ssh/id_ed25519_remote で LAN 内ホストへ接続"
+  item "ssh o25l  /  ssh gmp2" "接続元: mDNS + YubiKey PIV（Slot 9e / ECCP384）で LAN 内ホストへ接続"
   item "rsync -avz <src> <host>:<dst>" "接続元: ホスト間でファイルを転送"
   item "sshfs <host>:/archive ~/mnt" "接続元: リモートディレクトリをマウント"
   item "rdp-share on [--view-only]  /  rdp-share off" "受け側: 一時証明書・ワンタイム PW で RDP 開閉（終了・再起動で機密消去）"

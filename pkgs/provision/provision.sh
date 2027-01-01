@@ -126,7 +126,7 @@ installer_ssh() {
 }
 initrd_opts() {
   printf '%s\n' -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=yes \
-    -o HostKeyAlias="$host-initrd" -o HostKeyAlgorithms=ssh-ed25519 -p "$initrd_port"
+    -o HostKeyAlias="$host-initrd" -o HostKeyAlgorithms=ecdsa-sha2-nistp384 -p "$initrd_port"
 }
 # 引数は導入先で実行するコマンド（呼び出し側で展開済み）。
 # shellcheck disable=SC2029
@@ -143,7 +143,7 @@ initrd_ssh_tty() {
 }
 system_ssh() {
   ssh "${ssh_base[@]}" -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=yes \
-    -o HostKeyAlias="$host" -o HostKeyAlgorithms=ssh-ed25519 \
+    -o HostKeyAlias="$host" -o HostKeyAlgorithms=ecdsa-sha2-nistp384 \
     -p "$ssh_port" "user@$target" "$@"
 }
 
@@ -271,13 +271,13 @@ install_system() {
   step "ホスト鍵を導入先で生成する"
   installer_ssh "set -eu
     install -d -m 0755 /mnt/etc/ssh
-    ssh-keygen -q -t ed25519 -N '' -C 'root@$host' -f /mnt/etc/ssh/ssh_host_ed25519_key
+    ssh-keygen -q -t ecdsa -b 384 -N '' -C 'root@$host' -f /mnt/etc/ssh/ssh_host_ecdsa_key
     key=$(printf '%q' "/mnt$boot_mount/$initrd_key")
     mkdir -p \"\$(dirname \"\$key\")\"
-    ssh-keygen -q -t ed25519 -N '' -C 'root@$host-initrd' -f \"\$key\""
+    ssh-keygen -q -t ecdsa -b 384 -N '' -C 'root@$host-initrd' -f \"\$key\""
   {
     printf '# nix run .#provision が導入時に記録した %s のホスト公開鍵（HostKeyAlias で参照する）。\n' "$host"
-    printf '%s %s\n' "$host" "$(installer_ssh 'cut -d" " -f1,2 /mnt/etc/ssh/ssh_host_ed25519_key.pub')"
+    printf '%s %s\n' "$host" "$(installer_ssh 'cut -d" " -f1,2 /mnt/etc/ssh/ssh_host_ecdsa_key.pub')"
     printf '%s %s\n' "$host-initrd" "$(installer_ssh "cut -d' ' -f1,2 $(printf '%q' "/mnt$boot_mount/$initrd_key.pub")")"
   } >"$known_hosts"
   installer_ssh "rm -f $(printf '%q' "/mnt$boot_mount/$initrd_key.pub")"

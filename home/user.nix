@@ -11,6 +11,7 @@
     ../modules/home/mozc
     ../modules/home/neovim
     ../modules/home/orca
+    ../modules/home/ssh.nix
     ../modules/home/stacks
   ];
 
@@ -83,34 +84,6 @@
         expiring_credentials = "enabled";
         git_protocol = "ssh";
         telemetry = "disabled";
-      };
-    };
-
-    # ローカル LAN 上の自ホストへ短い名前（`ssh o25l` / `ssh gmp2`）で接続するための設定。
-    # GitHub 用鍵とは分離した id_ed25519_remote のみを明示使用する。
-    ssh = {
-      enable = true;
-      enableDefaultConfig = false;
-      settings = {
-        "*" = {
-          AddKeysToAgent = "no";
-          ControlMaster = "no";
-          HashKnownHosts = false;
-          ServerAliveInterval = 60;
-          ServerAliveCountMax = 3;
-        };
-        "o25l" = {
-          HostName = "o25l.local";
-          User = "user";
-          IdentityFile = "~/.ssh/id_ed25519_remote";
-          IdentitiesOnly = true;
-        };
-        "gmp2" = {
-          HostName = "gmp2.local";
-          User = "user";
-          IdentityFile = "~/.ssh/id_ed25519_remote";
-          IdentitiesOnly = true;
-        };
       };
     };
   };

@@ -429,6 +429,90 @@
           pkgs.runCommand "check-eval-telemetry-exclude" { } ''
             touch "$out"
           '';
+
+        # SSH 鍵の強度ポリシー（P-384 / P-521 限定、Ed25519・P-256・RSA 拒否）を評価レベルで検証する。
+        eval-ssh-policy =
+          let
+            sshPolicy = import ./modules/common/ssh-policy.nix;
+            sshKeys = import ./modules/common/ssh-keys.nix;
+            sshdSettings = minimalHost.config.services.openssh.settings;
+            sshdHostKeys = minimalHost.config.services.openssh.hostKeys;
+            ok =
+              builtins.all sshPolicy.isAllowedPublicKey sshKeys
+              && !(sshPolicy.isAllowedPublicKey "ssh-ed25519 AAAA user@test")
+              && !(sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp256 AAAA user@test")
+              && !(sshPolicy.isAllowedPublicKey "ssh-rsa AAAA user@test")
+              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp384 AAAA user@test")
+              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp521 AAAA user@test")
+              && nixpkgs.lib.hasInfix "ecdsa-sha2-nistp384" sshdSettings.PubkeyAcceptedAlgorithms
+              && !(nixpkgs.lib.hasInfix "ssh-ed25519" sshdSettings.PubkeyAcceptedAlgorithms)
+              && !(nixpkgs.lib.hasInfix "nistp256" sshdSettings.PubkeyAcceptedAlgorithms)
+              && builtins.length sshdHostKeys == 1
+              && (builtins.head sshdHostKeys).type == "ecdsa"
+              && (builtins.head sshdHostKeys).bits == 384;
+          in
+          assert nixpkgs.lib.assertMsg ok "SSH 鍵強度ポリシーに違反する設定または公開鍵が検出された（P-384 / P-521 のみ許可）";
+          pkgs.runCommand "check-eval-ssh-policy" { } ''
+            touch "$out"
+          '';
+
+        # modules/home/ssh.nix の ssh-keygen ラッパー、openssh との buildEnv 非衝突、
+        # 生成される ~/.ssh/config（ssh -G）および sshd_config（sshd -t）を検証する。
+        test-ssh-keygen =
+          let
+            sshHome = import ./modules/home/ssh.nix {
+              inherit pkgs;
+              inherit (nixpkgs) lib;
+            };
+            sshClientEnv = pkgs.buildEnv {
+              name = "check-ssh-home-env";
+              paths = [ pkgs.openssh ] ++ sshHome.home.packages;
+            };
+            sshClientCfg =
+              self.nixosConfigurations.gmp2.config.home-manager.users.user.home.file.".ssh/config".source;
+            sshdCfg = minimalHost.config.environment.etc."ssh/sshd_config".source;
+          in
+          pkgs.runCommand "check-ssh-keygen-guard"
+            {
+              nativeBuildInputs = [ sshClientEnv ];
+            }
+            ''
+              set -euo pipefail
+              test -x ${sshClientEnv}/bin/ssh
+              test -x ${sshClientEnv}/bin/ssh-keygen
+              test -f ${sshClientEnv}/lib/opensc-pkcs11.so
+
+              if ssh-keygen -q -t ed25519 -N "" -f "$TMPDIR/weak_ed25519" 2>/dev/null; then
+                echo "expected ed25519 rejection" >&2
+                exit 1
+              fi
+              if ssh-keygen -q -t rsa -b 4096 -N "" -f "$TMPDIR/weak_rsa" 2>/dev/null; then
+                echo "expected rsa rejection" >&2
+                exit 1
+              fi
+              if ssh-keygen -q -t ecdsa -b 256 -N "" -f "$TMPDIR/weak_p256" 2>/dev/null; then
+                echo "expected p256 rejection" >&2
+                exit 1
+              fi
+
+              ssh-keygen -q -t ecdsa -b 384 -N "" -f "$TMPDIR/ok_p384"
+              grep -q '^ecdsa-sha2-nistp384 ' "$TMPDIR/ok_p384.pub"
+
+              ssh-keygen -q -N "" -f "$TMPDIR/ok_default"
+              grep -q '^ecdsa-sha2-nistp384 ' "$TMPDIR/ok_default.pub"
+
+              ssh-keygen -l -f "$TMPDIR/ok_p384.pub" >/dev/null
+
+              ssh -G -F ${sshClientCfg} o25l > "$TMPDIR/ssh-g.out"
+              grep -qx "hostkeyalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g.out"
+              grep -qx "pubkeyacceptedalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g.out"
+              grep -q "^pkcs11provider .*/opensc-pkcs11\.so$" "$TMPDIR/ssh-g.out"
+
+              sed "s|/etc/ssh/ssh_host_ecdsa_key|$TMPDIR/ok_p384|" ${sshdCfg} > "$TMPDIR/sshd_config"
+              ${pkgs.openssh}/bin/sshd -t -f "$TMPDIR/sshd_config"
+
+              touch "$out"
+            '';
       };
     };
 }

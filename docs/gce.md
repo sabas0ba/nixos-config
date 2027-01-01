@@ -18,7 +18,7 @@
 | 起動 | UEFI（`UEFI_COMPATIBLE`）。Secure Boot なし |
 | SSH | `modules/common/ssh-keys.nix` の公開鍵のみ。sshd は常時起動。`user` と `root` に同じ鍵を登録 |
 | 管理 | `user` はパスワードなしで sudo 不可。管理は `root` で接続して行う |
-| ホスト鍵 | 初回起動時に ed25519 を生成。起動のたびに公開鍵をシリアルコンソールへ出力 |
+| ホスト鍵 | 初回起動時に ECDSA P-384 を生成。起動のたびに公開鍵をシリアルコンソールへ出力 |
 | GCE の機能 | メタデータによる SSH 鍵配布、OS Login、ゲストエージェント、起動スクリプトは使わない |
 | メモリ | zram（`base.nix`）と 2 GiB のスワップファイル（`/var/lib/swapfile`） |
 | ファイアウォール | 有効。TCP 22 は sshd の稼働中のみ開く（`ssh.nix`）。VPC 側でも TCP 22 を許可する |
@@ -95,7 +95,7 @@ gcloud compute firewall-rules update default-allow-ssh --source-ranges=<接続�
 gcloud compute instances get-serial-port-output agentbox-x86-64-gce --zone=us-west1-b |
   grep -ao 'ssh-host-key: .*' | tail -n1 | tr -d '\r' | cut -d' ' -f2- \
   >hosts/agentbox-x86-64-gce/ssh_known_hosts
-grep -q '^agentbox-x86-64-gce ssh-ed25519 ' hosts/agentbox-x86-64-gce/ssh_known_hosts
+grep -q '^agentbox-x86-64-gce ecdsa-sha2-nistp384 ' hosts/agentbox-x86-64-gce/ssh_known_hosts
 git add hosts/agentbox-x86-64-gce/ssh_known_hosts
 ```
 
@@ -106,7 +106,8 @@ git add hosts/agentbox-x86-64-gce/ssh_known_hosts
 ```bash
 address="$(gcloud compute instances describe agentbox-x86-64-gce --zone=us-west1-b \
   --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
-ssh -i ~/.ssh/id_ed25519_remote -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+pkcs11="$(dirname "$(readlink -f "$(command -v pkcs11-tool)")")/../lib/opensc-pkcs11.so"
+ssh -I "$pkcs11" -o StrictHostKeyChecking=yes \
   -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts \
   -o HostKeyAlias=agentbox-x86-64-gce user@"$address"
 ```
@@ -116,7 +117,8 @@ ssh -i ~/.ssh/id_ed25519_remote -o IdentitiesOnly=yes -o StrictHostKeyChecking=y
 メモリが 1 GB のため、評価とビルドはメイン PC で行い、閉包だけを転送する。
 
 ```bash
-NIX_SSHOPTS="-i $HOME/.ssh/id_ed25519_remote -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts -o HostKeyAlias=agentbox-x86-64-gce" \
+pkcs11="$(dirname "$(readlink -f "$(command -v pkcs11-tool)")")/../lib/opensc-pkcs11.so"
+NIX_SSHOPTS="-I $pkcs11 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts/agentbox-x86-64-gce/ssh_known_hosts -o HostKeyAlias=agentbox-x86-64-gce" \
   nixos-rebuild switch --flake .#agentbox-x86-64-gce --target-host root@"$address"
 ```
 
