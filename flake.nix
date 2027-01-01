@@ -451,11 +451,68 @@
               && (builtins.head sshdHostKeys).type == "ecdsa"
               && (builtins.head sshdHostKeys).bits == 384;
           in
-          assert nixpkgs.lib.assertMsg ok
-            "SSH 鍵強度ポリシーに違反する設定または公開鍵が検出された（P-384 / P-521 のみ許可）";
+          assert nixpkgs.lib.assertMsg ok "SSH 鍵強度ポリシーに違反する設定または公開鍵が検出された（P-384 / P-521 のみ許可）";
           pkgs.runCommand "check-eval-ssh-policy" { } ''
             touch "$out"
           '';
+
+        # modules/home/ssh.nix の ssh-keygen ラッパー、openssh との buildEnv 非衝突、
+        # 生成される ~/.ssh/config（ssh -G）および sshd_config（sshd -t）を検証する。
+        test-ssh-keygen =
+          let
+            sshHome = import ./modules/home/ssh.nix {
+              inherit pkgs;
+              inherit (nixpkgs) lib;
+            };
+            sshClientEnv = pkgs.buildEnv {
+              name = "check-ssh-home-env";
+              paths = [ pkgs.openssh ] ++ sshHome.home.packages;
+            };
+            sshClientCfg =
+              self.nixosConfigurations.gmp2.config.home-manager.users.user.home.file.".ssh/config".source;
+            sshdCfg = minimalHost.config.environment.etc."ssh/sshd_config".source;
+          in
+          pkgs.runCommand "check-ssh-keygen-guard"
+            {
+              nativeBuildInputs = [ sshClientEnv ];
+            }
+            ''
+              set -euo pipefail
+              test -x ${sshClientEnv}/bin/ssh
+              test -x ${sshClientEnv}/bin/ssh-keygen
+              test -f ${sshClientEnv}/lib/opensc-pkcs11.so
+
+              if ssh-keygen -q -t ed25519 -N "" -f "$TMPDIR/weak_ed25519" 2>/dev/null; then
+                echo "expected ed25519 rejection" >&2
+                exit 1
+              fi
+              if ssh-keygen -q -t rsa -b 4096 -N "" -f "$TMPDIR/weak_rsa" 2>/dev/null; then
+                echo "expected rsa rejection" >&2
+                exit 1
+              fi
+              if ssh-keygen -q -t ecdsa -b 256 -N "" -f "$TMPDIR/weak_p256" 2>/dev/null; then
+                echo "expected p256 rejection" >&2
+                exit 1
+              fi
+
+              ssh-keygen -q -t ecdsa -b 384 -N "" -f "$TMPDIR/ok_p384"
+              grep -q '^ecdsa-sha2-nistp384 ' "$TMPDIR/ok_p384.pub"
+
+              ssh-keygen -q -N "" -f "$TMPDIR/ok_default"
+              grep -q '^ecdsa-sha2-nistp384 ' "$TMPDIR/ok_default.pub"
+
+              ssh-keygen -l -f "$TMPDIR/ok_p384.pub" >/dev/null
+
+              ssh -G -F ${sshClientCfg} o25l > "$TMPDIR/ssh-g.out"
+              grep -qx "hostkeyalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g.out"
+              grep -qx "pubkeyacceptedalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g.out"
+              grep -q "^pkcs11provider .*/opensc-pkcs11\.so$" "$TMPDIR/ssh-g.out"
+
+              sed "s|/etc/ssh/ssh_host_ecdsa_key|$TMPDIR/ok_p384|" ${sshdCfg} > "$TMPDIR/sshd_config"
+              ${pkgs.openssh}/bin/sshd -t -f "$TMPDIR/sshd_config"
+
+              touch "$out"
+            '';
       };
     };
 }

@@ -41,6 +41,7 @@ modules/home/cli.nix             bash・vim・tmux・開発 CLI・シリアル�
 modules/home/mozc/               Mozc の宣言的設定（スペース・数値の半角固定）
 modules/home/neovim/             Neovim・Treesitter・LSP・formatter・linter の宣言的設定
 modules/home/orca/               Orca の初期設定（初回起動前に一度だけ配置、以後は Orca 側で管理）
+modules/home/ssh.nix             SSH クライアント設定・YubiKey PIV（OpenSC PKCS#11）連携・ssh-keygen 弱鍵生成ガード
 modules/home/stacks/             用途別ソフトウェアスタック（browser・communication・dev・remote・3dp・vrcdev、および既定無効の media、個別に切替可能）
 home/user.nix                    home-manager の構成
 pkgs/antigravity.nix             Antigravity アプリ（v2.38.0、agent 管理用デスクトップアプリ）の digest 固定パッケージ

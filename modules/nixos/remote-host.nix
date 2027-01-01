@@ -14,6 +14,7 @@
 let
   sshPolicy = import ../common/ssh-policy.nix;
   cfg = config.remoteHost;
+  hasAuthorizedKeys = config.users.users.user.openssh.authorizedKeys.keys != [ ];
   keyDir = "/run/initrd-ssh";
   keyFile = "${keyDir}/ssh_host_ecdsa_key";
 in
@@ -62,7 +63,8 @@ in
         udhcpc.enable = false;
 
         ssh = {
-          enable = true;
+          # ssh-keys.nix が空の段階では initrd SSH の必須鍵 assertion を避けるため無効化する。
+          enable = hasAuthorizedKeys;
           port = cfg.initrdSshPort;
           # 管理用ユーザと同じ公開鍵。
           authorizedKeys = config.users.users.user.openssh.authorizedKeys.keys;
@@ -90,7 +92,7 @@ in
         };
 
         # 起動パーティションを読み取り専用でマウントし、ホスト鍵を /run へ複写する。
-        services.initrd-ssh-host-key = {
+        services.initrd-ssh-host-key = lib.mkIf hasAuthorizedKeys {
           description = "Copy the initrd SSH host key from the boot partition";
           wantedBy = [ "sshd.service" ];
           before = [ "sshd.service" ];

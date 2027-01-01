@@ -186,7 +186,7 @@ sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks
 
 `modules/nixos/ssh.nix` により、`sshd` は公開鍵認証専用かつ通常停止状態になっている。ファイアウォールの TCP 22 許可も `sshd.service` に連動する（停止中は DROP、再起動でも自動で閉じる）。
 
-`modules/common/ssh-policy.nix` により、サーバ・クライアント双方で認証鍵・ホスト鍵は **ECDSA P-384 / P-521 のみ**許可し、Ed25519・NIST P-256・RSA は拒否する（鍵交換は `mlkem768x25519-sha256` 優先）。対話シェルの `ssh-keygen` でも非推奨アルゴリズムでの鍵生成を抑止する。
+`modules/common/ssh-policy.nix` により、サーバ・クライアント双方で認証鍵・ホスト鍵は **ECDSA P-384 / P-521 のみ**許可し、Ed25519・NIST P-256・RSA は拒否する（鍵交換は `mlkem768x25519-sha256` 優先）。`modules/home/ssh.nix` の `ssh-keygen` ラッパーにより、非推奨アルゴリズムでの鍵生成も抑止する。
 
 ### 1. リモート接続用 SSH 鍵の登録（YubiKey PIV・初回のみ）
 
