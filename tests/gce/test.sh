@@ -33,8 +33,8 @@ log "作業ツリーを複製する"
 git -C "$top" ls-files -z --cached --others --exclude-standard |
   tar -C "$top" --null -T - -cf - | tar -C "$src" -xf -
 git -C "$src" init -q
-ssh-keygen -q -t ed25519 -N '' -C test-gce-image -f "$vm/id_ed25519"
-sed -i "s|^\]$|  \"$(cat "$vm/id_ed25519.pub")\"\n]|" "$src/modules/common/ssh-keys.nix"
+ssh-keygen -q -t ecdsa -b 384 -N '' -C test-gce-image -f "$vm/id_ecdsa"
+printf '[\n  "%s"\n]\n' "$(cat "$vm/id_ecdsa.pub")" >"$src/modules/common/ssh-keys.nix"
 grep -q test-gce-image "$src/modules/common/ssh-keys.nix"
 git -C "$src" add -A
 
@@ -76,7 +76,7 @@ start_vm() {
 }
 
 # GCE での手順と同じく、シリアル出力から known_hosts を作って検証する。
-ssh_opts=(-i "$vm/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
+ssh_opts=(-i "$vm/id_ecdsa" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
   -o UserKnownHostsFile="$vm/known_hosts" -o StrictHostKeyChecking=yes
   -o HostKeyAlias="$host" -p "$ssh_port")
 ssh_root=(ssh "${ssh_opts[@]}" root@127.0.0.1)

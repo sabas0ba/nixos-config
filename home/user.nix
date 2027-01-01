@@ -4,6 +4,9 @@
   lib,
   ...
 }:
+let
+  sshPolicy = import ../modules/common/ssh-policy.nix;
+in
 {
   imports = [
     ../modules/home/agents
@@ -87,7 +90,7 @@
     };
 
     # ローカル LAN 上の自ホストへ短い名前（`ssh o25l` / `ssh gmp2`）で接続するための設定。
-    # GitHub 用鍵とは分離した id_ed25519_remote のみを明示使用する。
+    # 全接続で Ed25519・P-256・RSA を拒否し、自ホストへの認証は YubiKey PIV（OpenSC PKCS#11）を使用する。
     ssh = {
       enable = true;
       enableDefaultConfig = false;
@@ -98,18 +101,19 @@
           HashKnownHosts = false;
           ServerAliveInterval = 60;
           ServerAliveCountMax = 3;
+          PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.pubkeyAcceptedAlgorithms;
+          HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.hostKeyAlgorithms;
+          KexAlgorithms = lib.concatStringsSep "," sshPolicy.kexAlgorithms;
         };
         "o25l" = {
           HostName = "o25l.local";
           User = "user";
-          IdentityFile = "~/.ssh/id_ed25519_remote";
-          IdentitiesOnly = true;
+          PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
         };
         "gmp2" = {
           HostName = "gmp2.local";
           User = "user";
-          IdentityFile = "~/.ssh/id_ed25519_remote";
-          IdentitiesOnly = true;
+          PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
         };
       };
     };

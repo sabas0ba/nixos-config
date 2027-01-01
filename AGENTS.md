@@ -19,6 +19,7 @@ hosts/<host>/default.nix         imports の選択、hostName、stateVersion、L
 hosts/<host>/hardware-configuration.nix
 modules/common/telemetry.nix     telemetry・データ収集無効化の環境変数一覧（単一情報源）
 modules/common/ssh-keys.nix      リモート接続用の公開鍵一覧（ssh.nix・installer.nix・remote-host.nix が参照）
+modules/common/ssh-policy.nix    SSH 暗号アルゴリズムポリシーと公開鍵強度検証（単一情報源）
 modules/common/yubikey-recipients.nix YubiKey PIV（age-plugin-yubikey）の公開鍵（recipient）一覧
 modules/disko/luks-btrfs.nix     リモート導入ホストのディスク構成（起動パーティション + LUKS + btrfs、disko）
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）

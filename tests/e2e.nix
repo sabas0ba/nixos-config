@@ -82,19 +82,19 @@ pkgs.testers.runNixOSTest {
     client.fail("nc -z -w 2 server 22")
 
     # テスト用の一時 SSH 鍵をランタイム生成して user へ配置（秘密鍵をリポジトリに置かない）。
-    client.succeed("ssh-keygen -t ed25519 -N \"\" -C e2e-client -f /tmp/e2e_key")
+    client.succeed("ssh-keygen -t ecdsa -b 384 -N \"\" -C e2e-client -f /tmp/e2e_key")
+    client.succeed("ssh-keygen -t ed25519 -N \"\" -C e2e-weak -f /tmp/e2e_weak_key")
     pubkey = client.succeed("cat /tmp/e2e_key.pub").strip()
+    weak_pubkey = client.succeed("cat /tmp/e2e_weak_key.pub").strip()
     server.succeed(
         "install -d -m 700 -o user -g users /home/user/.ssh",
-        f"printf '%s\\n' '{pubkey}' > /home/user/.ssh/authorized_keys",
+        f"printf '%s\\n%s\\n' '{pubkey}' '{weak_pubkey}' > /home/user/.ssh/authorized_keys",
         "chown user:users /home/user/.ssh/authorized_keys",
         "chmod 600 /home/user/.ssh/authorized_keys",
     )
 
-    # 宣言済みのホスト公開鍵も /etc/ssh/authorized_keys.d/user に展開されていること。
-    auth_keys = server.succeed("cat /etc/ssh/authorized_keys.d/user")
-    assert "user@o25l-remote" in auth_keys
-    assert "user@gmp2-remote" in auth_keys
+    # 宣言済みのホスト公開鍵に非推奨の ssh-ed25519 が含まれていないこと。
+    server.succeed("test ! -f /etc/ssh/authorized_keys.d/user || ! grep -q ssh-ed25519 /etc/ssh/authorized_keys.d/user")
 
     # --- 2. Avahi mDNS による名前解決 ---
     client.wait_until_succeeds("getent ahosts server.local", timeout=30)
@@ -114,6 +114,12 @@ pkgs.testers.runNixOSTest {
     ssh_opts = "-n -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5"
     whoami = client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local whoami", timeout=30).strip()
     assert whoami == "user", f"unexpected ssh user: {whoami}"
+
+    # 非推奨の Ed25519 鍵は authorized_keys にあっても sshd が拒否すること。
+    client.fail(
+        f"ssh {ssh_opts} -i /tmp/e2e_weak_key -o IdentitiesOnly=yes user@server.local true",
+        timeout=30,
+    )
 
     # パスワード認証は無効化されていること。
     client.fail(

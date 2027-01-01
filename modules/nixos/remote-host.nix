@@ -12,9 +12,10 @@
   ...
 }:
 let
+  sshPolicy = import ../common/ssh-policy.nix;
   cfg = config.remoteHost;
   keyDir = "/run/initrd-ssh";
-  keyFile = "${keyDir}/ssh_host_ed25519_key";
+  keyFile = "${keyDir}/ssh_host_ecdsa_key";
 in
 {
   options.remoteHost = {
@@ -26,7 +27,7 @@ in
 
     initrdHostKeyPath = lib.mkOption {
       type = lib.types.str;
-      default = "nixos-initrd-ssh/ssh_host_ed25519_key";
+      default = "nixos-initrd-ssh/ssh_host_ecdsa_key";
       description = "bootPartition の中での initrd SSH ホスト鍵の相対パス。";
     };
 
@@ -70,6 +71,9 @@ in
           ignoreEmptyHostKeys = true;
           extraConfig = ''
             HostKey ${keyFile}
+            PubkeyAcceptedAlgorithms ${lib.concatStringsSep "," sshPolicy.pubkeyAcceptedAlgorithms}
+            HostKeyAlgorithms ${lib.concatStringsSep "," sshPolicy.hostKeyAlgorithms}
+            KexAlgorithms ${lib.concatStringsSep "," sshPolicy.kexAlgorithms}
           '';
         };
       };

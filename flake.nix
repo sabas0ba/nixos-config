@@ -429,6 +429,33 @@
           pkgs.runCommand "check-eval-telemetry-exclude" { } ''
             touch "$out"
           '';
+
+        # SSH 鍵の強度ポリシー（P-384 / P-521 限定、Ed25519・P-256・RSA 拒否）を評価レベルで検証する。
+        eval-ssh-policy =
+          let
+            sshPolicy = import ./modules/common/ssh-policy.nix;
+            sshKeys = import ./modules/common/ssh-keys.nix;
+            sshdSettings = minimalHost.config.services.openssh.settings;
+            sshdHostKeys = minimalHost.config.services.openssh.hostKeys;
+            ok =
+              builtins.all sshPolicy.isAllowedPublicKey sshKeys
+              && !(sshPolicy.isAllowedPublicKey "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest user@test")
+              && !(sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY= user@test")
+              && !(sshPolicy.isAllowedPublicKey "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQtest user@test")
+              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQ= user@test")
+              && (sshPolicy.isAllowedPublicKey "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjE= user@test")
+              && nixpkgs.lib.hasInfix "ecdsa-sha2-nistp384" sshdSettings.PubkeyAcceptedAlgorithms
+              && !(nixpkgs.lib.hasInfix "ssh-ed25519" sshdSettings.PubkeyAcceptedAlgorithms)
+              && !(nixpkgs.lib.hasInfix "nistp256" sshdSettings.PubkeyAcceptedAlgorithms)
+              && builtins.length sshdHostKeys == 1
+              && (builtins.head sshdHostKeys).type == "ecdsa"
+              && (builtins.head sshdHostKeys).bits == 384;
+          in
+          assert nixpkgs.lib.assertMsg ok
+            "SSH 鍵強度ポリシーに違反する設定または公開鍵が検出された（P-384 / P-521 のみ許可）";
+          pkgs.runCommand "check-eval-ssh-policy" { } ''
+            touch "$out"
+          '';
       };
     };
 }

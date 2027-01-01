@@ -50,13 +50,8 @@
   services = {
     openssh = {
       settings.PermitRootLogin = lib.mkForce "prohibit-password";
-      # ホスト鍵は ed25519 の 1 つだけ。シリアル出力で照合する。
-      hostKeys = [
-        {
-          type = "ed25519";
-          path = "/etc/ssh/ssh_host_ed25519_key";
-        }
-      ];
+      # ホスト鍵は ECDSA P-384 の 1 つだけ。シリアル出力で照合する。
+      hostKeys = [ (import ../common/ssh-policy.nix).hostKey ];
     };
     # GCE の VPC は mDNS を中継しない。
     avahi.enable = false;

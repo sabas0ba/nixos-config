@@ -8,6 +8,63 @@
         "ignoredups"
         "ignorespace"
       ];
+      # 非推奨アルゴリズム（Ed25519・P-256・RSA 等）での SSH 鍵生成を対話シェル上で抑止する。
+      # 鍵情報の表示・変換・known_hosts 操作等の非生成操作はそのまま通す。
+      initExtra = ''
+        ssh-keygen() {
+          local key_type="" key_bits="" arg next="" is_non_keygen=0
+          for arg in "$@"; do
+            if [ -n "$next" ]; then
+              case "$next" in
+                t) key_type="$arg" ;;
+                b) key_bits="$arg" ;;
+              esac
+              next=""
+              continue
+            fi
+            case "$arg" in
+              -t) next="t" ;;
+              -t*) key_type="''${arg#-t}" ;;
+              -b) next="b" ;;
+              -b*) key_bits="''${arg#-b}" ;;
+              -[lFRHyieDBGTKcpQY]* | -h | --help) is_non_keygen=1 ;;
+            esac
+          done
+
+          if [ "$is_non_keygen" -eq 1 ]; then
+            command ssh-keygen "$@"
+            return $?
+          fi
+
+          if [ -z "$key_type" ]; then
+            command ssh-keygen -t ecdsa -b 384 "$@"
+            return $?
+          fi
+
+          case "$key_type" in
+            ecdsa)
+              if [ -z "$key_bits" ]; then
+                command ssh-keygen -b 384 "$@"
+                return $?
+              fi
+              case "$key_bits" in
+                384 | 521)
+                  command ssh-keygen "$@"
+                  return $?
+                  ;;
+                *)
+                  printf 'ssh-keygen: ECDSA は 384 または 521 bit のみ許可されている（指定: %s）\n' "$key_bits" >&2
+                  return 1
+                  ;;
+              esac
+              ;;
+            *)
+              printf 'ssh-keygen: %s は本環境のポリシーにより禁止されている（ECDSA P-384 / P-521、または YubiKey PIV を使用すること）\n' "$key_type" >&2
+              return 1
+              ;;
+          esac
+        }
+      '';
     };
 
     # 既定エディタ（EDITOR）は modules/home/neovim で設定し、vim は軽量フォールバックとして残す。
@@ -212,10 +269,11 @@
     picocom
     minicom
 
-    # YubiKey PIV（age-plugin-yubikey）による暗号化・復旧・SOPS 管理（docs/yubikey-vault.md）
+    # YubiKey PIV（age-plugin-yubikey・SSH PKCS#11）による暗号化・認証・復旧（docs/yubikey-vault.md, docs/setup.md）
     (callPackage ../../pkgs/yk-vault { })
     age
     age-plugin-yubikey
+    opensc
     sops
     yubikey-manager
 

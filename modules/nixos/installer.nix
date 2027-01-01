@@ -6,17 +6,34 @@
   pkgs,
   ...
 }:
+let
+  sshPolicy = import ../common/ssh-policy.nix;
+  sshKeys = import ../common/ssh-keys.nix;
+in
 {
+  assertions = [
+    {
+      assertion = builtins.all sshPolicy.isAllowedPublicKey sshKeys;
+      message = "modules/common/ssh-keys.nix に許可外の公開鍵が含まれている（ecdsa-sha2-nistp384 / ecdsa-sha2-nistp521 のみ許可）。";
+    }
+  ];
+
   # installation-device.nix の自動起動無効化（優先度 50）より優先する。
   systemd.services.sshd.wantedBy = lib.mkOverride 40 [ "multi-user.target" ];
 
-  services.openssh.settings = {
-    PermitRootLogin = lib.mkForce "prohibit-password";
-    PasswordAuthentication = false;
-    KbdInteractiveAuthentication = false;
+  services.openssh = {
+    hostKeys = [ sshPolicy.hostKey ];
+    settings = {
+      PermitRootLogin = lib.mkForce "prohibit-password";
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.pubkeyAcceptedAlgorithms;
+      HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.hostKeyAlgorithms;
+      KexAlgorithms = lib.concatStringsSep "," sshPolicy.kexAlgorithms;
+    };
   };
 
-  users.users.root.openssh.authorizedKeys.keys = import ../common/ssh-keys.nix;
+  users.users.root.openssh.authorizedKeys.keys = sshKeys;
 
   # mDNS で nixos-installer.local として公開する。
   networking.hostName = "nixos-installer";

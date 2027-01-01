@@ -14,6 +14,8 @@
   ...
 }:
 let
+  sshPolicy = import ../common/ssh-policy.nix;
+  sshKeys = import ../common/ssh-keys.nix;
   sshPorts = config.services.openssh.ports;
   iptables = "${pkgs.iptables}/bin/iptables";
   ip6tables = "${pkgs.iptables}/bin/ip6tables";
@@ -50,6 +52,10 @@ in
       assertion = !config.networking.firewall.enable || !config.networking.nftables.enable;
       message = "modules/nixos/ssh.nix の動的ファイアウォール制御は iptables バックエンドを前提としている。";
     }
+    {
+      assertion = builtins.all sshPolicy.isAllowedPublicKey sshKeys;
+      message = "modules/common/ssh-keys.nix に許可外の公開鍵が含まれている（ecdsa-sha2-nistp384 / ecdsa-sha2-nistp521 のみ許可）。";
+    }
   ];
 
   services = {
@@ -58,12 +64,17 @@ in
       # 停止中もポート 22 を開けっぱなしにしないため、静的開放は無効化する。
       openFirewall = false;
       startWhenNeeded = false;
+      # ホスト鍵は ECDSA P-384 のみに限定し、Ed25519・RSA を生成しない。
+      hostKeys = lib.mkDefault [ sshPolicy.hostKey ];
       settings = {
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
         X11Forwarding = false;
         AllowAgentForwarding = false;
+        PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.pubkeyAcceptedAlgorithms;
+        HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.hostKeyAlgorithms;
+        KexAlgorithms = lib.concatStringsSep "," sshPolicy.kexAlgorithms;
       };
     };
 
@@ -122,5 +133,5 @@ in
   };
 
   # 鍵の一覧は modules/common/ssh-keys.nix。
-  users.users.user.openssh.authorizedKeys.keys = import ../common/ssh-keys.nix;
+  users.users.user.openssh.authorizedKeys.keys = sshKeys;
 }

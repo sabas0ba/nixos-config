@@ -41,7 +41,7 @@ if [ -z "$initrd_port" ]; then
 fi
 
 ssh_opts=(-o ConnectTimeout=10 -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=yes
-  -o HostKeyAlias="$host-initrd" -o HostKeyAlgorithms=ssh-ed25519 -p "$initrd_port")
+  -o HostKeyAlias="$host-initrd" -o HostKeyAlgorithms=ecdsa-sha2-nistp384 -p "$initrd_port")
 if [ -n "$identity" ]; then
   ssh_opts+=(-i "$identity" -o IdentitiesOnly=yes)
 fi

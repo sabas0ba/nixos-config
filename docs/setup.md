@@ -186,14 +186,29 @@ sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks
 
 `modules/nixos/ssh.nix` により、`sshd` は公開鍵認証専用かつ通常停止状態になっている。ファイアウォールの TCP 22 許可も `sshd.service` に連動する（停止中は DROP、再起動でも自動で閉じる）。
 
-### 1. リモート接続用 SSH 鍵の登録（初回のみ）
+`modules/common/ssh-policy.nix` により、サーバ・クライアント双方で認証鍵・ホスト鍵は **ECDSA P-384 / P-521 のみ**許可し、Ed25519・NIST P-256・RSA は拒否する（鍵交換は `mlkem768x25519-sha256` 優先）。対話シェルの `ssh-keygen` でも非推奨アルゴリズムでの鍵生成を抑止する。
 
-GitHub 用の鍵とは分離して作成し、公開鍵を `modules/common/ssh-keys.nix` へ追記して適用する。
+### 1. リモート接続用 SSH 鍵の登録（YubiKey PIV・初回のみ）
+
+秘密鍵はホストのディスクに置かず、YubiKey の PIV 機能（Slot 9e / `ECCP384`）内部で生成してハードウェアに拘束する。Slot 9e は `yk-vault`（`age-plugin-yubikey` が使う retired スロット）と競合しない。
+
+PIN 入力を省略して「YubiKey が接続されており、物理タッチしたときのみ認証を通す」設定とする（連続接続で 15 秒間タッチをキャッシュしたい場合は `--touch-policy cached` を指定する）。主系・予備の YubiKey それぞれで実行し、出力された公開鍵を `modules/common/ssh-keys.nix` へ追記して適用する。
 
 ```bash
-ssh-keygen -t ed25519 -C "user@<host>-remote" -f ~/.ssh/id_ed25519_remote
-cat ~/.ssh/id_ed25519_remote.pub
+# 1. YubiKey PIV Slot 9e に ECCP384 鍵を生成する（PIN 不要・タッチ必須）
+ykman piv keys generate --algorithm ECCP384 --pin-policy never --touch-policy always \
+  9e "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
+
+# 2. OpenSC PKCS#11 から認識できるよう自己署名証明書を Slot 9e へ格納する
+ykman piv certificates generate --subject "CN=ssh-remote" \
+  9e "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
+
+# 3. OpenSSH 形式の公開鍵（ecdsa-sha2-nistp384）を表示し、一時公開鍵ファイルを削除する
+ssh-keygen -i -m PKCS8 -f "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
+rm -f "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
 ```
+
+※ PIV 未初期化の YubiKey は先に `docs/yubikey-vault.md` の手順 2 で PIN・PUK・Management Key を変更しておくこと。
 
 ### 2. 受け側ホストで一時的に SSH を開く
 
@@ -205,7 +220,7 @@ sudo systemctl stop sshd
 
 ### 3. 接続・ファイル転送
 
-Avahi mDNS と `~/.ssh/config` により `o25l` / `gmp2` の短い名前で接続できる。
+Avahi mDNS と `~/.ssh/config`（`PKCS11Provider` に OpenSC を指定済み）により、YubiKey を接続した状態で `o25l` / `gmp2` の短い名前で接続できる。接続時に YubiKey が点滅したらタッチする。
 
 ```bash
 # SSH 接続
@@ -245,7 +260,7 @@ sudo systemctl stop sshd
 `modules/home/stacks/remote.nix` の `remmina` でプロファイルを作成しておくと、毎回 `ssh -L` を手動実行せずに接続できる。パスワードは毎回ワンタイム生成されるため、プロファイル側には保存せず接続時に入力する。
 
 - **基本タブ**: プロトコル `RDP`、サーバ `127.0.0.1:3389`、ユーザ名 `user`（パスワードは空欄にし接続時にワンタイム PW を入力）。
-- **SSH トンネルタブ**: 「SSH トンネルを有効にする」を ON、接続先（カスタム）に `o25l.local`、ユーザ名 `user`、認証に公開鍵認証（`~/.ssh/id_ed25519_remote` 等）を設定する。
+- **SSH トンネルタブ**: 「SSH トンネルを有効にする」を ON、接続先（カスタム）に `o25l`、ユーザ名 `user` を設定する（PKCS#11 経由で YubiKey 認証を利用する場合は、下の手動 SSH トンネルを使用する）。
 
 #### 接続元からの接続（GNOME Connections：手動 SSH トンネル）
 

@@ -47,8 +47,8 @@ log "作業ツリーを複製する"
 git -C "$top" ls-files -z --cached --others --exclude-standard |
   tar -C "$top" --null -T - -cf - | tar -C "$src" -xf -
 git -C "$src" init -q
-ssh-keygen -q -t ed25519 -N '' -C test-provision -f "$vm/id_ed25519"
-sed -i "s|^\]$|  \"$(cat "$vm/id_ed25519.pub")\"\n]|" "$src/modules/common/ssh-keys.nix"
+ssh-keygen -q -t ecdsa -b 384 -N '' -C test-provision -f "$vm/id_ecdsa"
+printf '[\n  "%s"\n]\n' "$(cat "$vm/id_ecdsa.pub")" >"$src/modules/common/ssh-keys.nix"
 if [ "$host" = agentbox-x86-64-pc ]; then
   # 調査用に、複製側の導入先ではシリアルコンソールにも起動ログを出す（aarch64-vm は構成に含む）。
   sed -i 's|^    ./hardware-configuration.nix$|&\n    { boot.kernelParams = [ "console=ttyS0,115200" "console=tty0" ]; }|' \
@@ -135,7 +135,7 @@ start_vm() {
   qemu_job=$!
 }
 
-ssh_test=(ssh -i "$vm/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
+ssh_test=(ssh -i "$vm/id_ecdsa" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
   -o UserKnownHostsFile="$src/hosts/$host/ssh_known_hosts" -o StrictHostKeyChecking=yes
   -o HostKeyAlias="$host" -p "$ssh_port" user@127.0.0.1)
 
@@ -163,7 +163,7 @@ start_vm install cdrom
 log "provision を実行する"
 (
   cd "$src" || exit 1
-  nix run .#provision -- --yes -i "$vm/id_ed25519" \
+  nix run .#provision -- --yes -i "$vm/id_ecdsa" \
     --ssh-port "$ssh_port" --initrd-port "$initrd_port" \
     --luks-passphrase-file "$vm/luks" --password-file "$vm/password" \
     "$host" 127.0.0.1
@@ -210,7 +210,7 @@ else
     systemctl is-active sshd
     findmnt -no FSTYPE /boot/firmware | grep -qx vfat
     findmnt -no SOURCE / | grep -q /dev/mapper/crypted
-    printf "%s\n" test-user-password | sudo -S -p "" test -f /boot/firmware/nixos-initrd-ssh/ssh_host_ed25519_key
+    printf "%s\n" test-user-password | sudo -S -p "" test -f /boot/firmware/nixos-initrd-ssh/ssh_host_ecdsa_key
     printf "%s\n" test-user-password | sudo -S -p "" systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks | tee /dev/stderr >"$HOME/cryptenroll"
     grep -q password "$HOME/cryptenroll"
     if grep -q tpm2 "$HOME/cryptenroll"; then exit 1; fi'
@@ -219,7 +219,7 @@ fi
 log "起動済みの状態で provision --resume を再実行する"
 (
   cd "$src" || exit 1
-  nix run .#provision -- --resume -i "$vm/id_ed25519" \
+  nix run .#provision -- --resume -i "$vm/id_ecdsa" \
     --ssh-port "$ssh_port" --initrd-port "$initrd_port" \
     --luks-passphrase-file "$vm/luks" --password-file "$vm/password" \
     "$host" 127.0.0.1
@@ -239,7 +239,7 @@ poweroff_vm
 log "TPM2 なしで起動し、unlock で解除できることを確かめる"
 vm_tpm=0
 start_vm unlock
-initrd_test=(ssh -n -i "$vm/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
+initrd_test=(ssh -n -i "$vm/id_ecdsa" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10
   -o UserKnownHostsFile="$src/hosts/$host/ssh_known_hosts" -o StrictHostKeyChecking=yes
   -o HostKeyAlias="$host-initrd" -p "$initrd_port" root@127.0.0.1)
 start=$(date +%s)
@@ -253,7 +253,7 @@ done
 mkfifo "$vm/unlock.in"
 (
   cd "$src" || exit 1
-  script -qfec "nix run .#unlock -- -i '$vm/id_ed25519' --initrd-port '$initrd_port' '$host' 127.0.0.1" \
+  script -qfec "nix run .#unlock -- -i '$vm/id_ecdsa' --initrd-port '$initrd_port' '$host' 127.0.0.1" \
     "$vm/unlock-tty.log" <"$vm/unlock.in"
 ) &
 unlock_job=$!
