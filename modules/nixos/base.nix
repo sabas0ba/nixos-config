@@ -35,6 +35,10 @@ in
   };
 
   services = {
+    # GNOME 上流モジュールが mkDefault true で Avahi を有効化するため、
+    # 明示的に modules/nixos/avahi.nix を import するデスクトップ以外では無効化する。
+    avahi.enable = lib.mkOverride 900 false;
+
     # btrfs ファイルシステムが存在するホストでのみ既定有効化する（ext4 ホストや VM での assertion 失敗を防ぐ）。
     btrfs.autoScrub = {
       enable = lib.mkDefault (lib.any (fs: fs.fsType == "btrfs") (lib.attrValues config.fileSystems));

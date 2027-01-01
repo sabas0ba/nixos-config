@@ -35,17 +35,7 @@ in
 
   users.users.root.openssh.authorizedKeys.keys = sshKeys;
 
-  # mDNS で nixos-installer.local として公開する。
   networking.hostName = "nixos-installer";
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-    openFirewall = true;
-    publish = {
-      enable = true;
-      addresses = true;
-    };
-  };
 
   # 導入先は btrfs のため ZFS を外す。
   boot.supportedFilesystems.zfs = lib.mkForce false;

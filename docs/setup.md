@@ -212,6 +212,8 @@ rm -f "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
 
 ### 2. 受け側ホストで一時的に SSH を開く
 
+`o25l` / `gmp2` では `tailscale0` からの SSH 着信をファイアウォールで除外しているため、LAN 内インタフェースからのみ受け付ける。
+
 ```bash
 sudo systemctl start sshd
 # 使い終わったら閉じる
@@ -220,17 +222,17 @@ sudo systemctl stop sshd
 
 ### 3. 接続・ファイル転送
 
-Avahi mDNS と `~/.ssh/config`（`PKCS11Provider` に OpenSC を指定済み）により、YubiKey を接続した状態で `o25l` / `gmp2` の短い名前で接続できる。接続時に YubiKey が点滅したらタッチする。
+ラップトップ（`gmp2`）では Avahi（mDNS / UDP 5353）を無効化している（据え置きデスクトップ `o25l` のみ `modules/nixos/avahi.nix` で有効）。`~/.ssh/config` に `PKCS11Provider`（OpenSC）を設定済みのため、YubiKey を接続した状態で受け側ホストの LAN IP アドレスを直接指定して接続する。接続時に YubiKey が点滅したらタッチする。
 
 ```bash
 # SSH 接続
-ssh o25l
+ssh user@<address>
 
 # ファイル転送（rsync）
-rsync -avz <src> o25l:<dst>
+rsync -avz <src> user@<address>:<dst>
 
 # リモートディレクトリのマウント（sshfs）
-sshfs o25l:/archive ~/mnt
+sshfs user@<address>:/archive ~/mnt
 ```
 
 ### 4. オンデマンド RDP（SSH トンネル経由）
@@ -260,13 +262,13 @@ sudo systemctl stop sshd
 `modules/home/stacks/remote.nix` の `remmina` でプロファイルを作成しておくと、毎回 `ssh -L` を手動実行せずに接続できる。パスワードは毎回ワンタイム生成されるため、プロファイル側には保存せず接続時に入力する。
 
 - **基本タブ**: プロトコル `RDP`、サーバ `127.0.0.1:3389`、ユーザ名 `user`（パスワードは空欄にし接続時にワンタイム PW を入力）。
-- **SSH トンネルタブ**: 「SSH トンネルを有効にする」を ON、接続先（カスタム）に `o25l`、ユーザ名 `user` を設定する（PKCS#11 経由で YubiKey 認証を利用する場合は、下の手動 SSH トンネルを使用する）。
+- **SSH トンネルタブ**: 「SSH トンネルを有効にする」を ON、接続先（カスタム）に受け側 IP アドレス、ユーザ名 `user` を設定する（PKCS#11 経由で YubiKey 認証を利用する場合は、下の手動 SSH トンネルを使用する）。
 
 #### 接続元からの接続（GNOME Connections：手動 SSH トンネル）
 
 ```bash
 # SSH トンネルを張る
-ssh -N -L 13389:127.0.0.1:3389 o25l
+ssh -N -L 13389:127.0.0.1:3389 user@<address>
 
 # 別ターミナルまたは GUI から GNOME Connections で接続する
 gnome-connections rdp://127.0.0.1:13389
