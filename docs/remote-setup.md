@@ -59,9 +59,9 @@ ISO は USB メモリ、SD カードイメージは展開して microSD カー�
 2. x86_64 機のみ: ファームウェア設定で Secure Boot の鍵を消去し、Setup Mode にする。
    できない場合は手順 3 で `--no-enroll` を付け、導入後に
    [setup.md](setup.md#secure-boot-と-tpm2-自動解除) の手順で鍵を登録する。
-3. 起動媒体から起動する。DHCP のアドレスか `nixos-installer.local`（mDNS）で到達できる。
+3. 起動媒体から起動し、DHCP で割り当てられた IP アドレスを確認する。
 
-`provision` には IP アドレスを渡す（initrd は mDNS で名前を公開しない）。ルータで MAC アドレスに
+`provision` には IP アドレスを渡す。ルータで MAC アドレスに
 固定アドレスを割り当てると、起動媒体・initrd・導入後で同じアドレスになる。再起動後に接続できない場合、
 `provision` は新しいアドレスを尋ねる。
 

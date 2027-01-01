@@ -22,6 +22,7 @@ modules/common/ssh-keys.nix      リモート接続用の公開鍵一覧（ssh.n
 modules/common/ssh-policy.nix    SSH 暗号アルゴリズムポリシーと公開鍵強度検証（単一情報源）
 modules/common/yubikey-recipients.nix YubiKey PIV（age-plugin-yubikey）の公開鍵（recipient）一覧
 modules/disko/luks-btrfs.nix     リモート導入ホストのディスク構成（起動パーティション + LUKS + btrfs、disko）
+modules/nixos/avahi.nix          据え置きデスクトップ向けの Avahi（mDNS / UDP 5353、必要なホストのみ imports）
 modules/nixos/base.nix           全ホスト共通（nix 設定、boot、locale、user、NetworkManager、zram、nix-ld、/etc/codex/config.toml）
 modules/nixos/telemetry.nix      telemetry 無効化の system 層（pam_env の環境変数、VS Code・Chrome の管理ポリシー、ホスト単位の除外 option telemetry.excludeVariables。base.nix が imports）
 modules/nixos/desktop/gnome.nix  GDM + GNOME、xkb、printing、PipeWire（差し替え可能な単位）

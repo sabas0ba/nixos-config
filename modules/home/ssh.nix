@@ -70,7 +70,8 @@ let
   };
 in
 {
-  # 全接続で Ed25519・P-256・RSA を拒否し、自ホストへの認証は YubiKey PIV（OpenSC PKCS#11）を使用する。
+  # 全接続で Ed25519・P-256・RSA を拒否し、YubiKey PIV（OpenSC PKCS#11）で認証する。
+  # mDNS（.local）は使わず、接続先は IP アドレス等で直接指定する。
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
@@ -81,19 +82,10 @@ in
         HashKnownHosts = false;
         ServerAliveInterval = 60;
         ServerAliveCountMax = 3;
+        PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
         PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.pubkeyAcceptedAlgorithms;
         HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.hostKeyAlgorithms;
         KexAlgorithms = lib.concatStringsSep "," sshPolicy.kexAlgorithms;
-      };
-      "o25l" = {
-        HostName = "o25l.local";
-        User = "user";
-        PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
-      };
-      "gmp2" = {
-        HostName = "gmp2.local";
-        User = "user";
-        PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
       };
     };
   };

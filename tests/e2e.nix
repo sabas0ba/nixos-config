@@ -46,10 +46,6 @@ pkgs.testers.runNixOSTest {
 
     client = {
       networking.hostName = "client";
-      services.avahi = {
-        enable = true;
-        nssmdns4 = true;
-      };
       environment.systemPackages = with pkgs; [
         netcat
         openssh
@@ -64,14 +60,13 @@ pkgs.testers.runNixOSTest {
     start_all()
     server.wait_for_unit("multi-user.target")
     server.wait_for_unit("firewall.service")
-    server.wait_for_unit("avahi-daemon.service")
     server.wait_for_unit("home-manager-user.service")
     client.wait_for_unit("multi-user.target")
-    client.wait_for_unit("avahi-daemon.service")
 
-    # --- 1. 起動直後: sshd 停止・TCP 22 はファイアウォールで遮断 ---
+    # --- 1. 起動直後: sshd 停止・Avahi 無効・TCP 22 はファイアウォールで遮断 ---
     server.fail("systemctl is-active --quiet sshd.service")
     server.fail("systemctl is-active --quiet sshd-firewall.service")
+    server.fail("systemctl is-active --quiet avahi-daemon.service")
 
     fw_v4_closed = server.succeed("iptables -L nixos-fw-sshd -n")
     fw_v6_closed = server.succeed("ip6tables -L nixos-fw-sshd -n")
@@ -96,35 +91,34 @@ pkgs.testers.runNixOSTest {
     # 宣言済みのホスト公開鍵に非推奨の ssh-ed25519 が含まれていないこと。
     server.succeed("test ! -f /etc/ssh/authorized_keys.d/user || ! grep -q ssh-ed25519 /etc/ssh/authorized_keys.d/user")
 
-    # --- 2. Avahi mDNS による名前解決 ---
-    client.wait_until_succeeds("getent ahosts server.local", timeout=30)
-
-    # --- 3. オンデマンド sshd 起動: ファイアウォール連動・公開鍵認証のみ許可 ---
+    # --- 2. オンデマンド sshd 起動: ファイアウォール連動・tailscale0 除外・公開鍵認証のみ許可 ---
     server.succeed("systemctl start sshd.service")
     server.wait_for_unit("sshd.service")
     server.wait_for_unit("sshd-firewall.service")
 
-    fw_v4_open = server.succeed("iptables -L nixos-fw-sshd -n")
-    fw_v6_open = server.succeed("ip6tables -L nixos-fw-sshd -n")
-    assert "dpt:22" in fw_v4_open, f"missing IPv4 port 22 rule while active: {fw_v4_open}"
-    assert "dpt:22" in fw_v6_open, f"missing IPv6 port 22 rule while active: {fw_v6_open}"
+    fw_v4_open = server.succeed("iptables -S nixos-fw-sshd")
+    fw_v6_open = server.succeed("ip6tables -S nixos-fw-sshd")
+    assert "-i tailscale0 -j RETURN" in fw_v4_open, f"missing tailscale0 exclude in IPv4: {fw_v4_open}"
+    assert "-i tailscale0 -j RETURN" in fw_v6_open, f"missing tailscale0 exclude in IPv6: {fw_v6_open}"
+    assert "--dport 22 -j ACCEPT" in fw_v4_open, f"missing IPv4 port 22 rule while active: {fw_v4_open}"
+    assert "--dport 22 -j ACCEPT" in fw_v6_open, f"missing IPv6 port 22 rule while active: {fw_v6_open}"
 
     # NixOS テストドライバの backdoor shell の標準入力を ssh が奪ってデッドロックしないよう
     # 必ず -n（stdin を /dev/null へ接続）と BatchMode=yes を指定し、各コマンドに timeout を掛ける。
     ssh_opts = "-n -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5"
-    whoami = client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local whoami", timeout=30).strip()
+    whoami = client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server whoami", timeout=30).strip()
     assert whoami == "user", f"unexpected ssh user: {whoami}"
 
     # 非推奨の Ed25519 鍵は authorized_keys にあっても sshd が拒否すること。
     client.fail(
-        f"ssh {ssh_opts} -i /tmp/e2e_weak_key -o IdentitiesOnly=yes user@server.local true",
+        f"ssh {ssh_opts} -i /tmp/e2e_weak_key -o IdentitiesOnly=yes user@server true",
         timeout=30,
     )
 
     # パスワード認証は無効化されていること。
     client.fail(
         f"ssh {ssh_opts} -o PubkeyAuthentication=no "
-        "-o PreferredAuthentications=password user@server.local true",
+        "-o PreferredAuthentications=password user@server true",
         timeout=30,
     )
 
@@ -137,11 +131,12 @@ pkgs.testers.runNixOSTest {
     assert "[SSHD:ON]" in prompt_on, f"missing SSHD:ON indicator: {prompt_on}"
     assert "[sys:e2etest]" in prompt_on, f"missing sys rev indicator: {prompt_on}"
 
-    # --- 4. firewall 再読込後も sshd 稼働中なら TCP 22 許可を維持 ---
+    # --- 3. firewall 再読込後も sshd 稼働中なら TCP 22 許可と tailscale0 除外を維持 ---
     server.succeed("systemctl reload firewall.service", timeout=30)
-    fw_v4_reloaded = server.succeed("iptables -L nixos-fw-sshd -n", timeout=15)
-    assert "dpt:22" in fw_v4_reloaded, f"port 22 rule lost after firewall reload: {fw_v4_reloaded}"
-    client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server.local true", timeout=30)
+    fw_v4_reloaded = server.succeed("iptables -S nixos-fw-sshd", timeout=15)
+    assert "-i tailscale0 -j RETURN" in fw_v4_reloaded, f"tailscale0 exclude lost after reload: {fw_v4_reloaded}"
+    assert "--dport 22 -j ACCEPT" in fw_v4_reloaded, f"port 22 rule lost after firewall reload: {fw_v4_reloaded}"
+    client.succeed(f"ssh {ssh_opts} -i /tmp/e2e_key user@server true", timeout=30)
 
     # --- 5. sshd 停止: ファイアウォール自動閉鎖・[SSHD:ON] 消去 ---
     server.succeed("systemctl stop sshd.service", timeout=30)

@@ -430,13 +430,16 @@
             touch "$out"
           '';
 
-        # SSH 鍵の強度ポリシー（P-384 / P-521 限定、Ed25519・P-256・RSA 拒否）を評価レベルで検証する。
+        # SSH 鍵の強度ポリシー（P-384 / P-521 限定、Ed25519・P-256・RSA 拒否）および
+        # desktop/laptop の Avahi 区分・Tailscale 経由 SSH 着信除外を評価レベルで検証する。
         eval-ssh-policy =
           let
             sshPolicy = import ./modules/common/ssh-policy.nix;
             sshKeys = import ./modules/common/ssh-keys.nix;
             sshdSettings = minimalHost.config.services.openssh.settings;
             sshdHostKeys = minimalHost.config.services.openssh.hostKeys;
+            o25lCfg = self.nixosConfigurations.o25l.config;
+            gmp2Cfg = self.nixosConfigurations.gmp2.config;
             ok =
               builtins.all sshPolicy.isAllowedPublicKey sshKeys
               && !(sshPolicy.isAllowedPublicKey "ssh-ed25519 AAAA user@test")
@@ -449,9 +452,15 @@
               && !(nixpkgs.lib.hasInfix "nistp256" sshdSettings.PubkeyAcceptedAlgorithms)
               && builtins.length sshdHostKeys == 1
               && (builtins.head sshdHostKeys).type == "ecdsa"
-              && (builtins.head sshdHostKeys).bits == 384;
+              && (builtins.head sshdHostKeys).bits == 384
+              && o25lCfg.services.avahi.enable
+              && builtins.elem 5353 o25lCfg.networking.firewall.allowedUDPPorts
+              && !gmp2Cfg.services.avahi.enable
+              && !(builtins.elem 5353 gmp2Cfg.networking.firewall.allowedUDPPorts)
+              && o25lCfg.ssh.firewallExcludeInterfaces == [ "tailscale0" ]
+              && gmp2Cfg.ssh.firewallExcludeInterfaces == [ "tailscale0" ];
           in
-          assert nixpkgs.lib.assertMsg ok "SSH 鍵強度ポリシーに違反する設定または公開鍵が検出された（P-384 / P-521 のみ許可）";
+          assert nixpkgs.lib.assertMsg ok "SSH 鍵強度・Avahi 区分・Tailscale 除外ポリシーに違反する設定が検出された";
           pkgs.runCommand "check-eval-ssh-policy" { } ''
             touch "$out"
           '';
@@ -503,7 +512,7 @@
 
               ssh-keygen -l -f "$TMPDIR/ok_p384.pub" >/dev/null
 
-              ssh -G -F ${sshClientCfg} o25l > "$TMPDIR/ssh-g.out"
+              ssh -G -F ${sshClientCfg} user@192.0.2.1 > "$TMPDIR/ssh-g.out"
               grep -qx "hostkeyalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g.out"
               grep -qx "pubkeyacceptedalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g.out"
               grep -q "^pkcs11provider .*/opensc-pkcs11\.so$" "$TMPDIR/ssh-g.out"

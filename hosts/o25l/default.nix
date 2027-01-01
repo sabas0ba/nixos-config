@@ -1,6 +1,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/nixos/avahi.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/desktop/gnome.nix
     ../../modules/nixos/gaming.nix

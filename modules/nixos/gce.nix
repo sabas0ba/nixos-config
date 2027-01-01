@@ -53,8 +53,6 @@
       # ホスト鍵は ECDSA P-384 の 1 つだけ。シリアル出力で照合する。
       hostKeys = [ (import ../common/ssh-policy.nix).hostKey ];
     };
-    # GCE の VPC は mDNS を中継しない。
-    avahi.enable = false;
     # スマートカードを接続しない。
     pcscd.enable = false;
   };
