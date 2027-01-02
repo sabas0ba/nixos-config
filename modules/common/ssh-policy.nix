@@ -1,9 +1,9 @@
 # SSH の暗号アルゴリズムポリシー（単一情報源）。
 #
-# NIST の暗号移行タイムライン（2026年12月改訂）に基づき、384 bit 未満の楕円曲線
-# （Ed25519・NIST P-256）および RSA を拒否し、認証鍵・ホスト鍵は NIST P-384 / P-521
-# のみを許可する。鍵交換は耐量子ハイブリッド（ML-KEM-768）を最優先とする。
-# 参照元: modules/nixos/ssh.nix、installer.nix、remote-host.nix、gce.nix、home/user.nix、flake.nix。
+# NIST の暗号移行タイムライン（2026年12月改訂）に基づき、認証鍵と自ホストのホスト鍵は
+# NIST P-384 / P-521 のみを許可する。鍵交換は耐量子ハイブリッド（ML-KEM-768）を最優先とする。
+# GitHub への接続に使うホスト鍵・鍵交換・暗号は github に定義する。
+# 参照元: modules/nixos/ssh.nix、installer.nix、remote-host.nix、gce.nix、modules/home/ssh.nix、flake.nix。
 {
   pubkeyAcceptedAlgorithms = [
     "ecdsa-sha2-nistp384"
@@ -42,9 +42,8 @@
       prefix: builtins.substring 0 (builtins.stringLength prefix) key == prefix
     ) allowedPrefixes;
 
-  # github.com 向けのクライアント設定。GitHub は P-384 以上のホスト鍵を提供しないため、
-  # 提供されるアルゴリズムの中から選ぶ。認証鍵は GitHub でも P-384 を使用できるため、
-  # 自ホストと同じ pubkeyAcceptedAlgorithms を使う。自ホスト向けの上記の値には影響しない。
+  # GitHub 向けのクライアント設定。認証鍵には上記の pubkeyAcceptedAlgorithms を適用する。
+  # https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent
   github = {
     # github.com のホスト鍵は Ed25519・P-256・RSA-3072 の 3 種。NIST は 384 bit 未満の
     # 楕円曲線を非推奨とし、RSA（2048 bit 以上）は 2028 年末まで acceptable とするため RSA を選ぶ。
