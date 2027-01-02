@@ -11,6 +11,11 @@
 let
   sshPolicy = import ../common/ssh-policy.nix;
 
+  # Nix store 上の読み取り専用ファイルとして固定し、~/.ssh/known_hosts の内容に依存させない。
+  githubKnownHosts = pkgs.writeText "github-known-hosts" ''
+    github.com ${sshPolicy.github.hostKey}
+  '';
+
   sshKeygenGuard = pkgs.writeShellApplication {
     name = "ssh-keygen";
     text = ''
@@ -75,6 +80,20 @@ in
     enable = true;
     enableDefaultConfig = false;
     settings = {
+      # GitHub は P-384 以上のホスト鍵を提供しないため、GitHub のホストに限り専用の設定を適用する。
+      "github.com gist.github.com ssh.github.com" = {
+        User = "git";
+        PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
+        HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.github.hostKeyAlgorithms;
+        KexAlgorithms = lib.concatStringsSep "," sshPolicy.github.kexAlgorithms;
+        Ciphers = lib.concatStringsSep "," sshPolicy.github.ciphers;
+        PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.github.pubkeyAcceptedAlgorithms;
+        HostKeyAlias = "github.com";
+        UserKnownHostsFile = "${githubKnownHosts}";
+        GlobalKnownHostsFile = "/dev/null";
+        StrictHostKeyChecking = "yes";
+        UpdateHostKeys = "no";
+      };
       "*" = {
         AddKeysToAgent = "no";
         ControlMaster = "no";
