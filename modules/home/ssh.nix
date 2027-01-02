@@ -1,7 +1,8 @@
 # SSH クライアント設定・YubiKey PIV（OpenSC PKCS#11）連携・弱鍵生成ガード。
 #
-# modules/common/ssh-policy.nix に従い、認証鍵・ホスト鍵は ECDSA P-384 / P-521 のみ、
-# 鍵交換は耐量子ハイブリッド（mlkem768x25519-sha256）を優先する。
+# modules/common/ssh-policy.nix に従い、認証鍵は ECDSA P-384 / P-521 のみ、ホスト鍵は
+# GitHub を除き ECDSA P-384 / P-521 のみとし、鍵交換は耐量子ハイブリッド
+# （mlkem768x25519-sha256）を優先する。
 # PATH 上の ssh-keygen をラップし、シェル種別を問わず非推奨アルゴリズムでの鍵生成を抑止する。
 {
   pkgs,
@@ -10,6 +11,11 @@
 }:
 let
   sshPolicy = import ../common/ssh-policy.nix;
+
+  # Nix store 上の読み取り専用ファイルとして固定し、~/.ssh/known_hosts の内容に依存させない。
+  githubKnownHosts = pkgs.writeText "github-known-hosts" ''
+    github.com ${sshPolicy.github.hostKey}
+  '';
 
   sshKeygenGuard = pkgs.writeShellApplication {
     name = "ssh-keygen";
@@ -70,11 +76,24 @@ let
   };
 in
 {
-  # 全接続で Ed25519・P-256・RSA を拒否し、自ホストへの認証は YubiKey PIV（OpenSC PKCS#11）を使用する。
+  # 自ホストと GitHub への認証は YubiKey PIV（OpenSC PKCS#11）を使用する。
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
     settings = {
+      # GitHub は P-384 以上のホスト鍵を提供しないため、専用の設定を適用する。
+      "github.com gist.github.com ssh.github.com" = {
+        User = "git";
+        PKCS11Provider = "${pkgs.opensc}/lib/opensc-pkcs11.so";
+        HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.github.hostKeyAlgorithms;
+        KexAlgorithms = lib.concatStringsSep "," sshPolicy.github.kexAlgorithms;
+        Ciphers = lib.concatStringsSep "," sshPolicy.github.ciphers;
+        HostKeyAlias = "github.com";
+        UserKnownHostsFile = "${githubKnownHosts}";
+        GlobalKnownHostsFile = "/dev/null";
+        StrictHostKeyChecking = "yes";
+        UpdateHostKeys = "no";
+      };
       "*" = {
         AddKeysToAgent = "no";
         ControlMaster = "no";

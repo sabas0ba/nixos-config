@@ -186,7 +186,7 @@ sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <luks
 
 `modules/nixos/ssh.nix` により、`sshd` は公開鍵認証専用かつ通常停止状態になっている。ファイアウォールの TCP 22 許可も `sshd.service` に連動する（停止中は DROP、再起動でも自動で閉じる）。
 
-`modules/common/ssh-policy.nix` により、サーバ・クライアント双方で認証鍵・ホスト鍵は **ECDSA P-384 / P-521 のみ**許可し、Ed25519・NIST P-256・RSA は拒否する（鍵交換は `mlkem768x25519-sha256` 優先）。`modules/home/ssh.nix` の `ssh-keygen` ラッパーにより、非推奨アルゴリズムでの鍵生成も抑止する。
+`modules/common/ssh-policy.nix` により、サーバ・クライアント双方で認証鍵・ホスト鍵は **ECDSA P-384 / P-521 のみ**許可し（GitHub のホスト鍵を除く）、Ed25519・NIST P-256・RSA は拒否する（鍵交換は `mlkem768x25519-sha256` 優先）。`modules/home/ssh.nix` の `ssh-keygen` ラッパーにより、非推奨アルゴリズムでの鍵生成も抑止する。
 
 ### 1. リモート接続用 SSH 鍵の登録（YubiKey PIV・初回のみ）
 
@@ -209,6 +209,18 @@ rm -f "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
 ```
 
 ※ PIV 未初期化の YubiKey は先に `docs/yubikey-vault.md` の手順 2 で PIN・PUK・Management Key を変更しておくこと。
+
+#### GitHub への接続
+
+`github.com`・`gist.github.com`・`ssh.github.com` には、`modules/common/ssh-policy.nix` の `github` による専用設定を適用する。ホスト鍵は GitHub が公開する RSA-3072 に固定し、`~/.ssh/known_hosts` は参照しない。GitHub がホスト鍵を更新した場合は接続が失敗するため、[公式の指紋](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)を確認して `hostKey` を更新する。
+
+認証鍵は YubiKey の P-384 公開鍵を GitHub に登録して使用する。それ以外の種類の鍵（Ed25519 等）では接続できない。
+
+```bash
+# 登録する公開鍵は手順 1 の 3 で表示した ecdsa-sha2-nistp384 の行を使う
+gh ssh-key add <公開鍵ファイル> --title yubikey-piv-9e --type authentication
+ssh -T git@github.com
+```
 
 ### 2. 受け側ホストで一時的に SSH を開く
 
