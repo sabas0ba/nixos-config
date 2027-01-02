@@ -512,7 +512,7 @@
               ssh -G -F ${sshClientCfg} github.com > "$TMPDIR/ssh-g-github.out"
               grep -qx "hostkeyalgorithms rsa-sha2-512" "$TMPDIR/ssh-g-github.out"
               grep -qx "stricthostkeychecking true" "$TMPDIR/ssh-g-github.out"
-              grep -qx "pubkeyacceptedalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,ssh-ed25519" "$TMPDIR/ssh-g-github.out"
+              grep -qx "pubkeyacceptedalgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp521" "$TMPDIR/ssh-g-github.out"
               ssh-keygen -l -F github.com -f "$(sed -n 's/^userknownhostsfile //p' "$TMPDIR/ssh-g-github.out")" > "$TMPDIR/github-key.out"
               grep -q "SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s" "$TMPDIR/github-key.out"
 

@@ -43,7 +43,8 @@
     ) allowedPrefixes;
 
   # github.com 向けのクライアント設定。GitHub は P-384 以上のホスト鍵を提供しないため、
-  # 提供されるアルゴリズムの中から選ぶ。自ホスト向けの上記の値には影響しない。
+  # 提供されるアルゴリズムの中から選ぶ。認証鍵は GitHub でも P-384 を使用できるため、
+  # 自ホストと同じ pubkeyAcceptedAlgorithms を使う。自ホスト向けの上記の値には影響しない。
   github = {
     # github.com のホスト鍵は Ed25519・P-256・RSA-3072 の 3 種。NIST は 384 bit 未満の
     # 楕円曲線を非推奨とし、RSA（2048 bit 以上）は 2028 年末まで acceptable とするため RSA を選ぶ。
@@ -67,13 +68,6 @@
     ciphers = [
       "aes256-gcm@openssh.com"
       "chacha20-poly1305@openssh.com"
-    ];
-
-    # ssh-ed25519 は GitHub に登録済みの既存鍵のために残す。P-384 鍵へ移行した後に削除する。
-    pubkeyAcceptedAlgorithms = [
-      "ecdsa-sha2-nistp384"
-      "ecdsa-sha2-nistp521"
-      "ssh-ed25519"
     ];
   };
 }

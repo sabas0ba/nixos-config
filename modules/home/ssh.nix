@@ -87,7 +87,6 @@ in
         HostKeyAlgorithms = lib.concatStringsSep "," sshPolicy.github.hostKeyAlgorithms;
         KexAlgorithms = lib.concatStringsSep "," sshPolicy.github.kexAlgorithms;
         Ciphers = lib.concatStringsSep "," sshPolicy.github.ciphers;
-        PubkeyAcceptedAlgorithms = lib.concatStringsSep "," sshPolicy.github.pubkeyAcceptedAlgorithms;
         HostKeyAlias = "github.com";
         UserKnownHostsFile = "${githubKnownHosts}";
         GlobalKnownHostsFile = "/dev/null";

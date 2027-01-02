@@ -214,7 +214,7 @@ rm -f "$XDG_RUNTIME_DIR/yubikey-ssh-9e.pem"
 
 `github.com`・`gist.github.com`・`ssh.github.com` には、`modules/common/ssh-policy.nix` の `github` による専用設定を適用する。ホスト鍵は GitHub が公開する RSA-3072 に固定し、`~/.ssh/known_hosts` は参照しない。GitHub がホスト鍵を更新した場合は接続が失敗するため、[公式の指紋](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)を確認して `hostKey` を更新する。
 
-認証鍵は YubiKey の P-384 公開鍵を GitHub に登録して使用する。既存の Ed25519 鍵も移行が終わるまで使用できる。移行後は GitHub の登録から Ed25519 鍵を削除し、`github.pubkeyAcceptedAlgorithms` から `ssh-ed25519` を除く。
+認証鍵は YubiKey の P-384 公開鍵を GitHub に登録して使用する。Ed25519 鍵では接続できないため、本構成を適用する前に登録する。接続を確認した後、GitHub の登録から既存の Ed25519 鍵を削除する（登録が残る限り、その鍵でアカウントへ認証できる）。
 
 ```bash
 # 登録する公開鍵は手順 1 の 3 で表示した ecdsa-sha2-nistp384 の行を使う
